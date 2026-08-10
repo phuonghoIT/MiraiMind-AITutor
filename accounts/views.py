@@ -32,5 +32,15 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
 class CustomTokenRefreshView(TokenRefreshView):
     def post(self, request, *args, **kwargs):
-        response = super().post(request, *args, **kwargs)
-        return response
+        data = request.data.copy()
+        if 'refresh_token' in data and 'refresh' not in data:
+            data['refresh'] = data.pop('refresh_token')
+
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+
+        token_data = dict(serializer.validated_data)
+        if 'access' in token_data:
+            token_data['access_token'] = token_data.pop('access')
+
+        return Response({"status": "success", "data": token_data}, status=status.HTTP_200_OK)
