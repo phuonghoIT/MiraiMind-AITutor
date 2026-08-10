@@ -13,9 +13,14 @@ def custom_exception_handler(exc, context):
             code = "validation_error"
             message = "Invalid data."
         elif status_code == 401:
-            code = "token_expired"
-            message = "Token has expired or is invalid. Please log in again."
-            errors = None
+            response_code = errors.get("code") if isinstance(errors, dict) else None
+            if response_code == "token_not_valid":
+                code = "token_not_valid"
+                message = "Token has expired or is invalid. Please log in again."
+                errors = None
+            else:
+                code = "unauthorized"
+                message = "Authentication failed."
         elif status_code == 403:
             code = "permission_denied"
             message = "You do not have permission to perform this action."
