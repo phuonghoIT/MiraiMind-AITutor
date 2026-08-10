@@ -19,7 +19,8 @@ from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
-    # path("api/", include("chat_bot.urls")),
-    path("api/", include("learning_note.urls")),
+    path('admin/', admin.site.urls),
+    path('api/auth/', include('accounts.urls')),
+    path('api/chat/', include('chat_bot.urls')),
+    path('api/note/', include('learning_note.urls')),
 ]
