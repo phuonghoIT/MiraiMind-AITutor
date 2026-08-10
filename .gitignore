@@ -41,11 +41,13 @@ staticfiles/
 # 5. IDEs & Editors (Cấu hình trình soạn thảo)
 # ==========================================
 # VS Code
-.vscode/
+.vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
-*.code-workspace
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+!*.code-workspace
 
 # PyCharm / IntelliJ
 .idea/
