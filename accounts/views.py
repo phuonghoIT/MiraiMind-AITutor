@@ -25,10 +25,12 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
+        if response.status_code != status.HTTP_200_OK:
+            return response
         return Response({
             "status": "success",
             "data": response.data
-        }, status=status.HTTP_200_OK)
+        }, status=response.status_code)
 
 class CustomTokenRefreshView(TokenRefreshView):
     def post(self, request, *args, **kwargs):
