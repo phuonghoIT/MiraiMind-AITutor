@@ -18,4 +18,11 @@ class LearningNoteSerializer(serializers.ModelSerializer):
             "id",
             "created_at",
         ]
-        
+
+    def validate_conversation(self, conversation):
+        request = self.context.get("request")
+        if request and conversation.user_id != request.user.id:
+            raise serializers.ValidationError(
+                "Conversation does not belong to the current user."
+            )
+        return conversation
