@@ -1,36 +1,35 @@
-from django.shortcuts import render
-
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
 from chat_bot.models import Conversation
 from .serializers import ConversationSerializer
+from . import services
 
 class ConversationListCreateView(APIView):
     
     #List all conversations (GET http://api/chat/conversations/)
     def get(self, request):
-            conversations = Conversation.objects.all()
-            serializer = ConversationSerializer(conversations, many=True)
-            return Response({
-                "status": "success",
-                "data": serializer.data
-            }, status=status.HTTP_200_OK)
+        conversations = services.list_conversations()
+        serializer = ConversationSerializer(conversations, many=True)
+        return Response({
+            "status": "success",
+            "data": serializer.data
+        }, status=status.HTTP_200_OK)
     
     #Create a new conversation (POST http://api/chat/conversations/)
     def post(self, request): # POST request to create a new conversation
         #serialize the incoming data using ConversationSerializer
         serializer = ConversationSerializer(data=request.data)
-        
+
         if serializer.is_valid():
-            
-            conversation = serializer.save()
-            
-            
+            conversation = services.create_conversation(
+                title=serializer.validated_data["title"],
+            )
+
             return Response({
                 "status": "success",
-                "data": serializer.data  
+                "data": ConversationSerializer(conversation).data,
             }, status=status.HTTP_201_CREATED)
         
         
@@ -44,7 +43,7 @@ class DetailConversationsView(APIView):
     # Find a specific conversation by ID (GET http://api/chat/conversations/<conversation_id>/)
     def get(self, request, conversation_id):
         try:
-            conversation = Conversation.objects.get(id=conversation_id)
+            conversation = services.get_conversation(conversation_id=conversation_id)
             serializer = ConversationSerializer(conversation)
             return Response({
                 "status": "success",
@@ -60,8 +59,8 @@ class DetailConversationsView(APIView):
     # Delete a specific conversation by ID (DELETE http://api/chat/conversations/<conversation_id>/)        
     def delete(self, request, conversation_id):
         try:
-            conversation = Conversation.objects.get(id=conversation_id)
-            conversation.delete()
+            conversation = services.get_conversation(conversation_id=conversation_id)
+            services.delete_conversation(conversation=conversation)
             return Response({
                 "status": "success",
                 "message": "Conversation deleted successfully"
@@ -76,14 +75,17 @@ class DetailConversationsView(APIView):
     # Change the title of a specific conversation by ID (PATCH http://api/chat/conversations/<conversation_id>/)        
     def patch(self, request, conversation_id):
         try:
-            conversation = Conversation.objects.get(id=conversation_id)
+            conversation = services.get_conversation(conversation_id=conversation_id)
             serializer = ConversationSerializer(conversation, data=request.data, partial=True)
             
             if serializer.is_valid():
-                serializer.save()
+                conversation = services.update_conversation(
+                    conversation=conversation,
+                    data=serializer.validated_data,
+                )
                 return Response({
                     "status": "success",
-                    "data": serializer.data
+                    "data": ConversationSerializer(conversation).data,
                 }, status=status.HTTP_200_OK)
             
             return Response({
@@ -96,5 +98,3 @@ class DetailConversationsView(APIView):
                 "status": "error",
                 "message": "Conversation not found"
             }, status=status.HTTP_404_NOT_FOUND)
-                       
-        
