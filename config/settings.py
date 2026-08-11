@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     'accounts',
     'chat_bot',
     'learning_note',
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
 ]
 
 MIDDLEWARE = [
@@ -136,4 +138,20 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+
+# Django REST Framework
+
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+
+# Swagger / OpenAPI
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Learning Support API',
+    'DESCRIPTION': 'API for Programming Learning Support Applications',
+    'VERSION': '1.0.0',
 }
