@@ -1,5 +1,5 @@
-from django.db import models
 from django.conf import settings
+from django.db import models
 
 # Create your models here.
 
@@ -18,7 +18,7 @@ class Conversation(models.Model):
 
     class Meta:
         db_table = 'conversations'
-        ordering = ['-updated_at']
+        ordering = ('-updated_at',)
 
     def __str__(self):
         return f'{self.title} ({self.id})'
@@ -26,11 +26,11 @@ class Conversation(models.Model):
 
 class Message(models.Model):
     # Define the role choices for the message sender
-    ROLE_CHOICES = [
+    ROLE_CHOICES = (
         ('user', 'User'),
         ('assistant', 'Assistant'),
         ('system', 'System'),
-    ]
+    )
 
     conversation = models.ForeignKey(
         Conversation,
@@ -43,7 +43,7 @@ class Message(models.Model):
 
     class Meta:
         db_table = 'messages'  # Set the exact table name in Postgres
-        ordering = ['created_at']  # Order messages by creation time
+        ordering = ('created_at',)  # Order messages by creation time
 
     def __str__(self):
         return f'[{self.role}] {self.content[:30]}...'
