@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
 
 export default function HomePage() {
   // Redirect thẳng sang /chat
-  redirect('/chat');
+  redirect("/chat");
 }

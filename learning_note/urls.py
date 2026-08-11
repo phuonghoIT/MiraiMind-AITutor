@@ -6,9 +6,9 @@ from .views import LearningNoteViewSet
 router = DefaultRouter()
 
 router.register(
-    "learning-notes",
+    'learning-notes',
     LearningNoteViewSet,
-    basename="learning-note",
+    basename='learning-note',
 )
 
 urlpatterns = router.urls

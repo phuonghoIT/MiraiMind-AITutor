@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
   const router = useRouter();
-  
+
   // UI State
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -28,15 +28,15 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const endpoint = isLogin ? '/api/auth/login/' : '/api/auth/register/';
-      const payload = isLogin 
+      const endpoint = isLogin ? "/api/auth/login/" : "/api/auth/register/";
+      const payload = isLogin
         ? { username, password }
         : { username, email, password, confirm_password: confirmPassword };
 
       const res = await fetch(`http://localhost:8000${endpoint}`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(payload),
       });
@@ -84,10 +84,9 @@ export default function LoginPage() {
         setErrorMsg('');
         setSuccessMsg('Registration successful! You can now log in.');
       }
-
     } catch (err) {
       console.error(err);
-      setErrorMsg('Failed to connect to the server.');
+      setErrorMsg("Failed to connect to the server.");
     } finally {
       setLoading(false);
     }
