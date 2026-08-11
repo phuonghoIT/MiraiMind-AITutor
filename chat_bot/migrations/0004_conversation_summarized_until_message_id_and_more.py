@@ -4,7 +4,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('chat_bot', '0003_alter_conversation_options_alter_message_options'),
     ]

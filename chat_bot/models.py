@@ -15,7 +15,7 @@ class Conversation(models.Model):
     title = models.CharField(max_length=255, default='New Conversation')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    summary = models.TextField(blank=True, default="")
+    summary = models.TextField(blank=True, default='')
     summarized_until_message_id = models.PositiveBigIntegerField(
         null=True,
         blank=True,
