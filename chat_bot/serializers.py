@@ -12,10 +12,10 @@ class ConversationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Conversation
-        # Backend send to FE only these fields, FE cannot send other fields to backend
-        fields = ['id', 'title', 'created_at']
+        #field is 2 ways: IN and OUT, FE can send to backend and backend can send to FE
+        fields = ['id', 'title', 'created_at']  
         
-        # 'id' và 'created_at' FE can not send to backend, they are read-only fields
+        # Ban IN (FE->BE)
         read_only_fields = ['id', 'created_at']
 
     
