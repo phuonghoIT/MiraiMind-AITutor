@@ -159,7 +159,7 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Learning Support API',
     'DESCRIPTION': 'API for Programming Learning Support Applications',
-    'VERSION': '1.0.0',
+    'VERSION': '1.0.0',}
   
 # Auth
 
