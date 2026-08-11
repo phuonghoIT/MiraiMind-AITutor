@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  python-format:
+  format:
     runs-on: ubuntu-latest
 
     steps:
@@ -33,33 +33,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Run Ruff formatter
-        run: python -m ruff format .
-
-      - name: Commit Python formatting changes
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No Python formatting changes to commit."
-          else
-            git commit -m "style: apply python formatting"
-            git push
-          fi
-
-  node-format:
-    needs: python-format
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: true
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -71,20 +44,23 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Run Ruff formatter
+        run: python -m ruff format .
+
       - name: Run Prettier formatter
         run: |
           cd frontend
           npm run format
 
-      - name: Commit Node formatting changes
+      - name: Commit formatting changes
         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "No Node formatting changes to commit."
+            echo "No formatting changes to commit."
           else
-            git commit -m "style: apply node formatting"
+            git commit -m "style: apply formatting"
             git push
           fi
