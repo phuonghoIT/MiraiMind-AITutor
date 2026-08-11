@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Conversation  # Import model Conversation
+from .models import Conversation, Message  # Import model Conversation
 
 
 class ConversationSerializer(serializers.ModelSerializer):
@@ -21,3 +21,12 @@ class ConversationSerializer(serializers.ModelSerializer):
         if not value or not value.strip():
             return 'Cuộc hội thoại mới'
         return value
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    content = serializers.CharField(required=True, allow_blank=False)
+
+    class Meta:
+        model = Message
+        fields = ['id', 'conversation', 'role', 'content', 'created_at']
+        read_only_fields = ['id', 'conversation', 'role', 'created_at']

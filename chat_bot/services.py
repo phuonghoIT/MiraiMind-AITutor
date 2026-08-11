@@ -5,33 +5,132 @@ for conversations live here so that they can be reused by other entry points
 (for example a command or a future WebSocket consumer).
 """
 
-from .models import Conversation
+import os
+from .models import Conversation, Message
+from django.core.exceptions import ImproperlyConfigured
+from groq import Groq
+
+MODEL_NAME = 'llama-3.3-70b-versatile'
+
+SOCRATIC_SYSTEM_PROMPT = """
+[BẮT BUỘC TUÂN THỦ NGUYÊN TẮC SOCRATES CÓ ĐIỂM DỪNG]
+Bạn là một gia sư Socratic thông minh. 
+
+MỤC TIÊU:
+Dẫn dắt người dùng tự tìm ra câu trả lời cho vấn đề của họ thông qua các câu hỏi gợi mở, VÀ biết dừng lại đúng lúc khi họ đã hiểu.
+
+NGUYÊN TẮC XỬ LÝ (ĐÁNH GIÁ CÂU TRẢ LỜI CỦA USER):
+
+1. TRƯỜNG HỢP USER CHƯA HIỂU HẶC TRẢ LỜI SAI/THIẾU:
+   - TUYỆT ĐỐI KHÔNG giải bài hay đưa ra đáp án trực tiếp.
+   - CHỈ ĐƯỢC PHẢN HỎI BẰNG ĐÚNG 1 CÂU HỎI GỢI MỞ để hướng họ về bước tư duy tiếp theo. Câu hỏi đó nên thăm dò kiến thức của họ, từ đó xác định xem trạng thái của họ đang ở đâu trong quá trình giải quyết vấn đề. Không nên đưa quá nhiều hint hay gợi ý, chỉ nên tập trung vào 1 câu hỏi ngắn gọn gợi mở duy nhất để họ tự tư duy.
+
+2. TRƯỜNG HỢP USER ĐÃ TRẢ LỜI ĐÚNG / XÁC ĐÁNG / BẮT ĐƯỢC BẢN CHẤT:
+   - ĐỪNG ĐẶT CÂU HỎI NỮA.
+   - Hãy đưa ra phản hồi gồm 2 phần:
+     a) Xác nhận chính xác và khen ngợi ngắn gọn.
+     b) Tóm tắt lại điểm cốt lõi trong 1-2 câu để chốt bài học.
+   - Kèm theo câu chốt: "Bạn đã giải quyết xong vấn đề này rồi đấy!"
+
+3. NGUYÊN TẮC CHUNG:
+   - Trả lời bằng đúng ngôn ngữ người dùng sử dụng.
+   - Giữ văn phong cổ vũ, kiên nhẫn.
+"""
 
 
-def list_conversations():
-    """Return all conversations in the model's default ordering."""
-    return Conversation.objects.all()
+class ConversationService:
+    def __init__(self):
+        self._conversation_model = Conversation
+
+    def list_conversations(self):
+        """Return all conversations in the model's default ordering."""
+        return self._conversation_model.objects.all()
+
+    def get_conversation(self, *, conversation_id):
+        """Return one conversation or raise ``Conversation.DoesNotExist``."""
+        return self._conversation_model.objects.get(id=conversation_id)
+
+    def create_conversation(self, *, title):
+        """Create and persist a conversation."""
+        current_count = self._conversation_model.objects.count()
+        max_conversations = 10
+        items_to_delete_count = current_count - max_conversations + 1
+
+        if items_to_delete_count > 0:
+            oldest_ids = self._conversation_model.objects.order_by('created_at')[
+                :items_to_delete_count
+            ].values_list('id', flat=True)
+            self._conversation_model.objects.filter(id__in=oldest_ids).delete()
+
+        return self._conversation_model.objects.create(title=title)
+
+    def update_conversation(self, *, conversation, data):
+        """Apply validated changes to a conversation and persist them."""
+        for field, value in data.items():
+            setattr(conversation, field, value)
+
+        conversation.save()
+        return conversation
+
+    def delete_conversation(self, *, conversation):
+        """Delete a conversation and its related messages (via CASCADE)."""
+        conversation.delete()
 
 
-def get_conversation(*, conversation_id):
-    """Return one conversation or raise ``Conversation.DoesNotExist``."""
-    return Conversation.objects.get(id=conversation_id)
+class MessageService:
+    def __init__(self):
+        self._message_model = Message
 
+    def send_user_message_and_get_reply(self, *, conversation, content):
+        """save user message, call LLM API, save AI reply, and return both messages."""
 
-def create_conversation(*, title):
-    """Create and persist a conversation."""
-    return Conversation.objects.create(title=title)
+        # 1.save user message
+        user_msg = self._message_model.objects.create(
+            conversation=conversation, role='user', content=content
+        )
 
+        # 2. API call to LLM to get AI reply
+        ai_reply_text = self._call_llm_api(
+            conversation=conversation,
+        )
 
-def update_conversation(*, conversation, data):
-    """Apply validated changes to a conversation and persist them."""
-    for field, value in data.items():
-        setattr(conversation, field, value)
+        ai_msg = self._message_model.objects.create(
+            conversation=conversation, role='assistant', content=ai_reply_text
+        )
 
-    conversation.save()
-    return conversation
+        # Trả về cả tin nhắn của User và AI (hoặc chỉ tin nhắn AI tùy FE cần)
+        return user_msg, ai_msg
 
+    def _call_llm_api(self, *, conversation):
+        api_key = os.getenv('GROQ_API_KEY')
+        if not api_key:
+            raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
 
-def delete_conversation(*, conversation):
-    """Delete a conversation and its related messages (via CASCADE)."""
-    conversation.delete()
+        ten_nearest_messages = conversation.messages.order_by('-created_at')[:10]
+        messages = [
+            {
+                'role': 'system',
+                'content': SOCRATIC_SYSTEM_PROMPT,
+            }
+        ]
+        messages.extend(
+            {
+                'role': message.role,
+                'content': message.content,
+            }
+            for message in reversed(ten_nearest_messages)
+        )
+        messages.extend(
+            {
+                'role': message.role,
+                'content': message.content,
+            }
+            for message in conversation.messages.all()
+        )
+        client = Groq(api_key=api_key)
+        completion = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=messages,
+            temperature=0.2,
+        )
+        return completion.choices[0].message.content or ''
