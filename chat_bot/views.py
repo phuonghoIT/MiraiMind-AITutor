@@ -129,3 +129,17 @@ class SendMessageView(APIView):
                 "ai_message": MessageSerializer(ai_msg).data
             }
         }, status=status.HTTP_201_CREATED)
+        
+    
+    def get(self, request, conversation_id):
+        try:
+            conversation = conversation_service.get_conversation(conversation_id=conversation_id)
+            return Response({
+                "status": "success",
+                "data": MessageSerializer(conversation.messages.all(), many=True).data
+            }, status=status.HTTP_200_OK)
+        except Conversation.DoesNotExist:
+            return Response({"status": "error", "message": "Conversation not found"}, status=status.HTTP_404_NOT_FOUND)
+        
+
+        

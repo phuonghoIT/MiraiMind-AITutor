@@ -9,6 +9,34 @@ from .models import Conversation, Message
 from django.core.exceptions import ImproperlyConfigured
 from groq import Groq
 
+MODEL_NAME = "llama-3.3-70b-versatile"
+
+SOCRATIC_SYSTEM_PROMPT = """
+[BẮT BUỘC TUÂN THỦ NGUYÊN TẮC SOCRATES CÓ ĐIỂM DỪNG]
+Bạn là một gia sư Socratic thông minh. 
+
+MỤC TIÊU:
+Dẫn dắt người dùng tự tìm ra câu trả lời cho vấn đề của họ thông qua các câu hỏi gợi mở, VÀ biết dừng lại đúng lúc khi họ đã hiểu.
+
+NGUYÊN TẮC XỬ LÝ (ĐÁNH GIÁ CÂU TRẢ LỜI CỦA USER):
+
+1. TRƯỜNG HỢP USER CHƯA HIỂU HẶC TRẢ LỜI SAI/THIẾU:
+   - TUYỆT ĐỐI KHÔNG giải bài hay đưa ra đáp án trực tiếp.
+   - CHỈ ĐƯỢC PHẢN HỎI BẰNG ĐÚNG 1 CÂU HỎI GỢI MỞ để hướng họ về bước tư duy tiếp theo. Câu hỏi đó nên thăm dò kiến thức của họ, từ đó xác định xem trạng thái của họ đang ở đâu trong quá trình giải quyết vấn đề. Không nên đưa quá nhiều hint hay gợi ý, chỉ nên tập trung vào 1 câu hỏi ngắn gọn gợi mở duy nhất để họ tự tư duy.
+
+2. TRƯỜNG HỢP USER ĐÃ TRẢ LỜI ĐÚNG / XÁC ĐÁNG / BẮT ĐƯỢC BẢN CHẤT:
+   - ĐỪNG ĐẶT CÂU HỎI NỮA.
+   - Hãy đưa ra phản hồi gồm 2 phần:
+     a) Xác nhận chính xác và khen ngợi ngắn gọn.
+     b) Tóm tắt lại điểm cốt lõi trong 1-2 câu để chốt bài học.
+   - Kèm theo câu chốt: "Bạn đã giải quyết xong vấn đề này rồi đấy!"
+
+3. NGUYÊN TẮC CHUNG:
+   - Trả lời bằng đúng ngôn ngữ người dùng sử dụng.
+   - Giữ văn phong cổ vũ, kiên nhẫn.
+"""
+
+ 
 
 class ConversationService:
     def __init__(self):
@@ -52,32 +80,7 @@ class ConversationService:
         """Delete a conversation and its related messages (via CASCADE)."""
         conversation.delete()
 
-MODEL_NAME = "llama-3.3-70b-versatile"
 
-SOCRATIC_SYSTEM_PROMPT = """
-[BẮT BUỘC TUÂN THỦ NGUYÊN TẮC SOCRATES CÓ ĐIỂM DỪNG]
-Bạn là một gia sư Socratic thông minh. 
-
-MỤC TIÊU:
-Dẫn dắt người dùng tự tìm ra câu trả lời cho vấn đề của họ thông qua các câu hỏi gợi mở, VÀ biết dừng lại đúng lúc khi họ đã hiểu.
-
-NGUYÊN TẮC XỬ LÝ (ĐÁNH GIÁ CÂU TRẢ LỜI CỦA USER):
-
-1. TRƯỜNG HỢP USER CHƯA HIỂU HẶC TRẢ LỜI SAI/THIẾU:
-   - TUYỆT ĐỐI KHÔNG giải bài hay đưa ra đáp án trực tiếp.
-   - CHỈ ĐƯỢC PHẢN HỎI BẰNG ĐÚNG 1 CÂU HỎI GỢI MỞ để hướng họ về bước tư duy tiếp theo. Câu hỏi đó nên thăm dò kiến thức của họ, từ đó xác định xem trạng thái của họ đang ở đâu trong quá trình giải quyết vấn đề. Không nên đưa quá nhiều hint hay gợi ý, chỉ nên tập trung vào 1 câu hỏi ngắn gọn gợi mở duy nhất để họ tự tư duy.
-
-2. TRƯỜNG HỢP USER ĐÃ TRẢ LỜI ĐÚNG / XÁC ĐÁNG / BẮT ĐƯỢC BẢN CHẤT:
-   - ĐỪNG ĐẶT CÂU HỎI NỮA.
-   - Hãy đưa ra phản hồi gồm 2 phần:
-     a) Xác nhận chính xác và khen ngợi ngắn gọn.
-     b) Tóm tắt lại điểm cốt lõi trong 1-2 câu để chốt bài học.
-   - Kèm theo câu chốt: "Bạn đã giải quyết xong vấn đề này rồi đấy!"
-
-3. NGUYÊN TẮC CHUNG:
-   - Trả lời bằng đúng ngôn ngữ người dùng sử dụng.
-   - Giữ văn phong cổ vũ, kiên nhẫn.
-"""
 
 class MessageService:
     def __init__(self):
@@ -111,12 +114,22 @@ class MessageService:
         api_key = os.getenv("GROQ_API_KEY")
         if not api_key:
             raise ImproperlyConfigured("GROQ_API_KEY environment variable is not set.")
+        
+        ten_nearest_messages = conversation.messages.order_by('-created_at')[:10]
         messages = [
             {
                 "role": "system",
                 "content": SOCRATIC_SYSTEM_PROMPT,
             }
         ]
+        messages.extend(
+            {
+                "role": message.role,
+                "content": message.content,
+            }
+            for message in reversed(ten_nearest_messages)
+            
+        )
         messages.extend(
             {
                 "role": message.role,
