@@ -1,20 +1,20 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState } from 'react';
 
 interface Message {
-  id: number;
-  role: "user" | "assistant";
-  content: string;
-  created_at: string;
-  conversation_id: number;
+    id: number;
+    role: 'user' | 'assistant';
+    content: string;
+    created_at: string;
+    conversation_id: number;
 }
 
 interface Conversation {
-  id: number;
-  title: string;
-  created_at: string;
-  updated_at: string;
+    id: number;
+    title: string;
+    created_at: string;
+    updated_at: string;
 }
 
 export default function ChatPage() {
@@ -22,44 +22,44 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
-      role: "assistant",
-      content: "Hi! How can I help you today?",
+      role: 'assistant',
+      content: 'Hi! How can I help you today?',
       created_at: new Date().toISOString(),
       conversation_id: 1,
     },
   ]);
 
-  const [inputValue, setInputValue] = useState("");
+  const [inputValue, setInputValue] = useState('');
   const [activeConversationId, setActiveConversationId] = useState<number>(1);
   const [conversations, setConversations] = useState<Conversation[]>([
     {
       id: 1,
-      title: "Default Conversation",
+      title: 'Default Conversation',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    },
+    }
   ]);
 
   // ---- HANDLERS ---- //
   const handleSendMessage = () => {
-    if (inputValue.trim() === "") return;
+    if (inputValue.trim() === '') return;
 
     const newMessage: Message = {
       id: Date.now(),
-      role: "user",
+      role: 'user',
       content: inputValue,
       created_at: new Date().toISOString(),
       conversation_id: activeConversationId,
     };
 
     setMessages((prevMessages) => [...prevMessages, newMessage]);
-    setInputValue("");
+    setInputValue('');
 
     setTimeout(() => {
       const assistantMessage: Message = {
         id: Date.now() + 1,
-        role: "assistant",
-        content: "Response from the assistant.",
+        role: 'assistant',
+        content: 'Response from the assistant.',
         created_at: new Date().toISOString(),
         conversation_id: activeConversationId,
       };
@@ -70,29 +70,27 @@ export default function ChatPage() {
   const handleNewConversation = () => {
     const newConversation: Conversation = {
       id: Date.now(),
-      title: "New Conversation",
+      title: 'New Conversation',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    setConversations((prevConversations) => [
-      ...prevConversations,
-      newConversation,
-    ]);
+    setConversations((prevConversations) => [...prevConversations, newConversation]);
     setActiveConversationId(newConversation.id);
     setMessages([]);
   };
 
   const handleOpenLearningNote = () => {
     // Logic to open the Learning Note page or modal
-    console.log("Opening Learning Note...");
-  };
+    console.log('Opening Learning Note...');
+  }
 
   // ---- RENDER ---- //
   return (
     <div className="flex h-screen w-full bg-slate-50 text-slate-800 overflow-hidden font-sans">
       {/* ================= SIDEBAR ================= */}
       <aside className="w-72 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
+        
         {/* Header Sidebar / Logo */}
         <div className="p-4 border-b border-sky-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -115,11 +113,7 @@ export default function ChatPage() {
               viewBox="0 0 24 24"
               strokeWidth="2"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
             New Conversation
           </button>
@@ -159,16 +153,14 @@ export default function ChatPage() {
                 onClick={() => setActiveConversationId(conv.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-all duration-150 flex items-center justify-between group cursor-pointer ${
                   isActive
-                    ? "bg-sky-100/70 text-sky-800 font-medium border border-sky-200/50"
-                    : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                    ? 'bg-sky-100/70 text-sky-800 font-medium border border-sky-200/50'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-2.5 truncate">
                   <svg
                     className={`w-4 h-4 shrink-0 ${
-                      isActive
-                        ? "text-sky-600"
-                        : "text-slate-400 group-hover:text-slate-500"
+                      isActive ? 'text-sky-600' : 'text-slate-400 group-hover:text-slate-500'
                     }`}
                     fill="none"
                     viewBox="0 0 24 24"
@@ -194,34 +186,30 @@ export default function ChatPage() {
             US
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className="text-xs font-semibold text-slate-700 truncate">
-              {" "}
-              Name{" "}
-            </p>
-            <p className="text-[11px] text-slate-400 truncate">
-              {" "}
-              email@gmail.com
-            </p>
+            <p className="text-xs font-semibold text-slate-700 truncate"> Name </p>
+            <p className="text-[11px] text-slate-400 truncate"> email@gmail.com</p>
           </div>
         </div>
       </aside>
 
+
       {/* ================= CHAT AREA ================= */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100">
+        
         {/* Chat conversation */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-sky-50/50 to-slate-50">
           {messages.map((msg) => (
             <div
               key={msg.id}
               className={`flex flex-col ${
-                msg.role === "user" ? "items-end" : "items-start"
+                msg.role === 'user' ? 'items-end' : 'items-start'
               }`}
             >
               <div
                 className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                  msg.role === "user"
-                    ? "bg-sky-500 text-white rounded-br-xs shadow-md shadow-sky-500/10"
-                    : "bg-white border border-sky-100/80 text-slate-700 rounded-bl-xs shadow-sm"
+                  msg.role === 'user'
+                    ? 'bg-sky-500 text-white rounded-br-xs shadow-md shadow-sky-500/10'
+                    : 'bg-white border border-sky-100/80 text-slate-700 rounded-bl-xs shadow-sm'
                 }`}
               >
                 {msg.content}
@@ -237,7 +225,7 @@ export default function ChatPage() {
               type="text"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
+              onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
               placeholder="Your question..."
               className="flex-1 bg-slate-50 border border-sky-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 transition-all duration-200"
             />
@@ -249,6 +237,7 @@ export default function ChatPage() {
             </button>
           </div>
         </div>
+
       </div>
     </div>
   );
