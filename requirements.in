@@ -1,0 +1,7 @@
+python-dotenv
+Django
+psycopg2-binary
+djangorestframework
+djangorestframework-simplejwt
+drf-spectacular
+drf-spectacular-sidecar

@@ -11,8 +11,7 @@ conversation_service = ConversationService()
 message_service = services.MessageService()
 
 class ConversationListCreateView(APIView):
-    
-    #List all conversations (GET http://api/chat/conversations/)
+    # List all conversations (GET http://api/chat/conversations/)
     def get(self, request):
         conversations = conversation_service.list_conversations()
         serializer = ConversationSerializer(conversations, many=True)
@@ -48,18 +47,17 @@ class DetailConversationsView(APIView):
         try:
             conversation = conversation_service.get_conversation(conversation_id=conversation_id)
             serializer = ConversationSerializer(conversation)
-            return Response({
-                "status": "success",
-                "data": serializer.data
-            }, status=status.HTTP_200_OK)
+            return Response(
+                {'status': 'success', 'data': serializer.data},
+                status=status.HTTP_200_OK,
+            )
         except Conversation.DoesNotExist:
-            return Response({
-                "status": "error",
-                "message": "Conversation not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-    
-    
-    # Delete a specific conversation by ID (DELETE http://api/chat/conversations/<conversation_id>/)        
+            return Response(
+                {'status': 'error', 'message': 'Conversation not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+    # Delete a specific conversation by ID (DELETE http://api/chat/conversations/<conversation_id>/)
     def delete(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(conversation_id=conversation_id)
@@ -69,13 +67,12 @@ class DetailConversationsView(APIView):
                 "message": "Conversation deleted successfully"
             }, status=status.HTTP_204_NO_CONTENT)
         except Conversation.DoesNotExist:
-            return Response({
-                "status": "error",
-                "message": "Conversation not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-    
-    
-    # Change the title of a specific conversation by ID (PATCH http://api/chat/conversations/<conversation_id>/)        
+            return Response(
+                {'status': 'error', 'message': 'Conversation not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+    # Change the title of a specific conversation by ID (PATCH http://api/chat/conversations/<conversation_id>/)
     def patch(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(conversation_id=conversation_id)
@@ -86,16 +83,19 @@ class DetailConversationsView(APIView):
                     conversation=conversation,
                     data=serializer.validated_data,
                 )
-                return Response({
-                    "status": "success",
-                    "data": ConversationSerializer(conversation).data,
-                }, status=status.HTTP_200_OK)
-            
-            return Response({
-                "status": "error",
-                "errors": serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
+                return Response(
+                    {
+                        'status': 'success',
+                        'data': ConversationSerializer(conversation).data,
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+            return Response(
+                {'status': 'error', 'errors': serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         except Conversation.DoesNotExist:
             return Response({
                 "status": "error",

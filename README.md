@@ -13,7 +13,7 @@ docker-compose up -d
 
 ```bash
 # Install dependencies
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
 # Run migrations
 python manage.py migrate
 # Create a superuser
@@ -31,6 +31,23 @@ npm install
 # Start the frontend server
 npm run dev
 ```
+
+### VS Code extensions for formatting
+
+If you use VS Code, install the following extensions for formatting and linting support:
+
+- [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+- [Ruff](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff)
+
+These recommendations are also listed in [.vscode/extensions.json](.vscode/extensions.json).
+
+### Formatting in CI
+
+Formatting is also applied automatically in GitHub Actions for both Python and frontend files.
+
+- Workflow: [.github/workflows/format.yml](.github/workflows/format.yml)
+- Python: `python -m ruff format .`
+- Frontend: `npm run format`
 
 ## OpenAPI
 
