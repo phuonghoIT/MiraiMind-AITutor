@@ -10,17 +10,17 @@ from . import services
 conversation_service = ConversationService()
 message_service = services.MessageService()
 
+
 class ConversationListCreateView(APIView):
     # List all conversations (GET http://api/chat/conversations/)
     def get(self, request):
         conversations = conversation_service.list_conversations()
         serializer = ConversationSerializer(conversations, many=True)
-        return Response({
-            "status": "success",
-            "data": serializer.data
-        }, status=status.HTTP_200_OK)
-    
-    #Create a new conversation (POST http://api/chat/conversations/)
+        return Response(
+            {'status': 'success', 'data': serializer.data}, status=status.HTTP_200_OK
+        )
+
+    # Create a new conversation (POST http://api/chat/conversations/)
     def post(self, request):
         serializer = ConversationSerializer(data=request.data)
         if serializer.is_valid():
@@ -28,24 +28,27 @@ class ConversationListCreateView(APIView):
             conversation = conversation_service.create_conversation(
                 title=serializer.validated_data.get('title')
             )
-            return Response({
-                "status": "success",
-                "data": ConversationSerializer(conversation).data
-            }, status=status.HTTP_201_CREATED)
+            return Response(
+                {
+                    'status': 'success',
+                    'data': ConversationSerializer(conversation).data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
 
-        return Response({
-            "status": "error",
-            "errors": serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
-
-
+        return Response(
+            {'status': 'error', 'errors': serializer.errors},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 class DetailConversationsView(APIView):
     # Find a specific conversation by ID (GET http://api/chat/conversations/<conversation_id>/)
     def get(self, request, conversation_id):
         try:
-            conversation = conversation_service.get_conversation(conversation_id=conversation_id)
+            conversation = conversation_service.get_conversation(
+                conversation_id=conversation_id
+            )
             serializer = ConversationSerializer(conversation)
             return Response(
                 {'status': 'success', 'data': serializer.data},
@@ -60,12 +63,14 @@ class DetailConversationsView(APIView):
     # Delete a specific conversation by ID (DELETE http://api/chat/conversations/<conversation_id>/)
     def delete(self, request, conversation_id):
         try:
-            conversation = conversation_service.get_conversation(conversation_id=conversation_id)
+            conversation = conversation_service.get_conversation(
+                conversation_id=conversation_id
+            )
             conversation_service.delete_conversation(conversation=conversation)
-            return Response({
-                "status": "success",
-                "message": "Conversation deleted successfully"
-            }, status=status.HTTP_204_NO_CONTENT)
+            return Response(
+                {'status': 'success', 'message': 'Conversation deleted successfully'},
+                status=status.HTTP_204_NO_CONTENT,
+            )
         except Conversation.DoesNotExist:
             return Response(
                 {'status': 'error', 'message': 'Conversation not found'},
@@ -75,9 +80,13 @@ class DetailConversationsView(APIView):
     # Change the title of a specific conversation by ID (PATCH http://api/chat/conversations/<conversation_id>/)
     def patch(self, request, conversation_id):
         try:
-            conversation = conversation_service.get_conversation(conversation_id=conversation_id)
-            serializer = ConversationSerializer(conversation, data=request.data, partial=True)
-            
+            conversation = conversation_service.get_conversation(
+                conversation_id=conversation_id
+            )
+            serializer = ConversationSerializer(
+                conversation, data=request.data, partial=True
+            )
+
             if serializer.is_valid():
                 conversation = conversation_service.update_conversation(
                     conversation=conversation,
@@ -97,49 +106,65 @@ class DetailConversationsView(APIView):
             )
 
         except Conversation.DoesNotExist:
-            return Response({
-                "status": "error",
-                "message": "Conversation not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-            
-            
+            return Response(
+                {'status': 'error', 'message': 'Conversation not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+
 class SendMessageView(APIView):
     def post(self, request, conversation_id):
         try:
-            conversation = conversation_service.get_conversation(conversation_id=conversation_id)
+            conversation = conversation_service.get_conversation(
+                conversation_id=conversation_id
+            )
         except Conversation.DoesNotExist:
-            return Response({"status": "error", "message": "Conversation not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {'status': 'error', 'message': 'Conversation not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         # 2. Validate input content bằng Serializer
         serializer = MessageSerializer(data=request.data)
         if not serializer.is_valid():
-            return Response({"status": "error", "errors": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {'status': 'error', 'errors': serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # 3. Đẩy toàn bộ công việc lưu DB & gọi AI cho Service xử lý
         user_msg, ai_msg = message_service.send_user_message_and_get_reply(
-            conversation=conversation,
-            content=serializer.validated_data['content']
+            conversation=conversation, content=serializer.validated_data['content']
         )
 
         # 4. Trả kết quả về cho FE
-        return Response({
-            "status": "success",
-            "data": {
-                "user_message": MessageSerializer(user_msg).data,
-                "ai_message": MessageSerializer(ai_msg).data
-            }
-        }, status=status.HTTP_201_CREATED)
-        
-    
+        return Response(
+            {
+                'status': 'success',
+                'data': {
+                    'user_message': MessageSerializer(user_msg).data,
+                    'ai_message': MessageSerializer(ai_msg).data,
+                },
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
     def get(self, request, conversation_id):
         try:
-            conversation = conversation_service.get_conversation(conversation_id=conversation_id)
-            return Response({
-                "status": "success",
-                "data": MessageSerializer(conversation.messages.all(), many=True).data
-            }, status=status.HTTP_200_OK)
+            conversation = conversation_service.get_conversation(
+                conversation_id=conversation_id
+            )
+            return Response(
+                {
+                    'status': 'success',
+                    'data': MessageSerializer(
+                        conversation.messages.all(), many=True
+                    ).data,
+                },
+                status=status.HTTP_200_OK,
+            )
         except Conversation.DoesNotExist:
-            return Response({"status": "error", "message": "Conversation not found"}, status=status.HTTP_404_NOT_FOUND)
-        
-
-        
+            return Response(
+                {'status': 'error', 'message': 'Conversation not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )

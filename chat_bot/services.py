@@ -4,12 +4,13 @@ Views should deal with HTTP requests and responses only.  Database operations
 for conversations live here so that they can be reused by other entry points
 (for example a command or a future WebSocket consumer).
 """
+
 import os
 from .models import Conversation, Message
 from django.core.exceptions import ImproperlyConfigured
 from groq import Groq
 
-MODEL_NAME = "llama-3.3-70b-versatile"
+MODEL_NAME = 'llama-3.3-70b-versatile'
 
 SOCRATIC_SYSTEM_PROMPT = """
 [BẮT BUỘC TUÂN THỦ NGUYÊN TẮC SOCRATES CÓ ĐIỂM DỪNG]
@@ -36,7 +37,6 @@ NGUYÊN TẮC XỬ LÝ (ĐÁNH GIÁ CÂU TRẢ LỜI CỦA USER):
    - Giữ văn phong cổ vũ, kiên nhẫn.
 """
 
- 
 
 class ConversationService:
     def __init__(self):
@@ -57,12 +57,9 @@ class ConversationService:
         items_to_delete_count = current_count - max_conversations + 1
 
         if items_to_delete_count > 0:
-            oldest_ids = (
-                self._conversation_model.objects
-                .order_by('created_at')
-                [:items_to_delete_count]
-                .values_list('id', flat=True)
-            )
+            oldest_ids = self._conversation_model.objects.order_by('created_at')[
+                :items_to_delete_count
+            ].values_list('id', flat=True)
             self._conversation_model.objects.filter(id__in=oldest_ids).delete()
 
         return self._conversation_model.objects.create(title=title)
@@ -75,11 +72,9 @@ class ConversationService:
         conversation.save()
         return conversation
 
-
     def delete_conversation(self, *, conversation):
         """Delete a conversation and its related messages (via CASCADE)."""
         conversation.delete()
-
 
 
 class MessageService:
@@ -88,12 +83,10 @@ class MessageService:
 
     def send_user_message_and_get_reply(self, *, conversation, content):
         """save user message, call LLM API, save AI reply, and return both messages."""
-        
+
         # 1.save user message
         user_msg = self._message_model.objects.create(
-            conversation=conversation,
-            role='user',
-            content=content
+            conversation=conversation, role='user', content=content
         )
 
         # 2. API call to LLM to get AI reply
@@ -102,38 +95,35 @@ class MessageService:
         )
 
         ai_msg = self._message_model.objects.create(
-            conversation=conversation,
-            role='assistant',
-            content=ai_reply_text
+            conversation=conversation, role='assistant', content=ai_reply_text
         )
 
         # Trả về cả tin nhắn của User và AI (hoặc chỉ tin nhắn AI tùy FE cần)
         return user_msg, ai_msg
-    
+
     def _call_llm_api(self, *, conversation):
-        api_key = os.getenv("GROQ_API_KEY")
+        api_key = os.getenv('GROQ_API_KEY')
         if not api_key:
-            raise ImproperlyConfigured("GROQ_API_KEY environment variable is not set.")
-        
+            raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
+
         ten_nearest_messages = conversation.messages.order_by('-created_at')[:10]
         messages = [
             {
-                "role": "system",
-                "content": SOCRATIC_SYSTEM_PROMPT,
+                'role': 'system',
+                'content': SOCRATIC_SYSTEM_PROMPT,
             }
         ]
         messages.extend(
             {
-                "role": message.role,
-                "content": message.content,
+                'role': message.role,
+                'content': message.content,
             }
             for message in reversed(ten_nearest_messages)
-            
         )
         messages.extend(
             {
-                "role": message.role,
-                "content": message.content,
+                'role': message.role,
+                'content': message.content,
             }
             for message in conversation.messages.all()
         )
@@ -143,8 +133,4 @@ class MessageService:
             messages=messages,
             temperature=0.2,
         )
-        return completion.choices[0].message.content or ""
-        
-        
-        
-
+        return completion.choices[0].message.content or ''
