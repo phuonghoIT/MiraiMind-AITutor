@@ -4,7 +4,10 @@ from rest_framework import status
 
 from chat_bot.models import Conversation
 from .serializers import ConversationSerializer
+from .services import ConversationService
 from . import services
+
+conversation_service = ConversationService()
 
 class ConversationListCreateView(APIView):
     
