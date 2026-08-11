@@ -13,7 +13,7 @@ docker-compose up -d
 
 ```bash
 # Install dependencies
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
 # Run migrations
 python manage.py migrate
 # Create a superuser
