@@ -11,6 +11,8 @@ from django.core.exceptions import ImproperlyConfigured
 from groq import Groq
 
 MODEL_NAME = 'llama-3.3-70b-versatile'
+RECENT_MESSAGE_LIMIT = 10
+SUMMARY_BATCH_SIZE = 10
 
 SOCRATIC_SYSTEM_PROMPT = """
 [BẮT BUỘC TUÂN THỦ NGUYÊN TẮC SOCRATES CÓ ĐIỂM DỪNG]
@@ -98,35 +100,94 @@ class MessageService:
             conversation=conversation, role='assistant', content=ai_reply_text
         )
 
+        self._update_conversation_summary_if_needed(conversation=conversation)
+
         # Trả về cả tin nhắn của User và AI (hoặc chỉ tin nhắn AI tùy FE cần)
         return user_msg, ai_msg
 
     def _call_llm_api(self, *, conversation):
-        api_key = os.getenv('GROQ_API_KEY')
-        if not api_key:
-            raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
+        messages_since_last_summary = conversation.messages.order_by('created_at')
+        if conversation.summarized_until_message_id:
+            messages_since_last_summary = messages_since_last_summary.filter(
+                id__gt=conversation.summarized_until_message_id
+            )
 
-        ten_nearest_messages = conversation.messages.order_by('-created_at')[:10]
         messages = [
             {
                 'role': 'system',
                 'content': SOCRATIC_SYSTEM_PROMPT,
             }
         ]
+
+        if conversation.summary:
+            messages.append(
+                {
+                    'role': 'system',
+                    'content': (
+                        'Conversation memory from earlier messages:\n'
+                        f'{conversation.summary}'
+                    ),
+                }
+            )
+
         messages.extend(
             {
                 'role': message.role,
                 'content': message.content,
             }
-            for message in reversed(ten_nearest_messages)
+            for message in messages_since_last_summary
         )
-        messages.extend(
+
+        return self._create_completion(messages=messages)
+
+    def _update_conversation_summary_if_needed(self, *, conversation):
+        """Update rolling memory while keeping recent messages unsummarized."""
+        unsummarized_messages = conversation.messages.order_by('created_at')
+        if conversation.summarized_until_message_id:
+            unsummarized_messages = unsummarized_messages.filter(
+                id__gt=conversation.summarized_until_message_id
+            )
+
+        messages_to_summarize = list(unsummarized_messages)[:-RECENT_MESSAGE_LIMIT]
+        if len(messages_to_summarize) < SUMMARY_BATCH_SIZE:
+            return
+
+        summary_messages = [
             {
-                'role': message.role,
-                'content': message.content,
+                'role': 'system',
+                'content': (
+                    'Create a concise, factual memory of this conversation. '
+                    "Preserve the learner's goal, what they understand or do not "
+                    'understand, and unresolved questions. Do not invent details.'
+                ),
             }
-            for message in conversation.messages.all()
+        ]
+
+        if conversation.summary:
+            summary_messages.append(
+                {
+                    'role': 'system',
+                    'content': f'Existing conversation memory:\n{conversation.summary}',
+                }
+            )
+
+        summary_messages.extend(
+            {'role': message.role, 'content': message.content}
+            for message in messages_to_summarize
         )
+
+        conversation.summary = self._create_completion(messages=summary_messages)
+        conversation.summarized_until_message_id = messages_to_summarize[-1].id
+        conversation.save(
+            update_fields=['summary', 'summarized_until_message_id', 'updated_at']
+        )
+
+    def _create_completion(self, *, messages):
+        """Send messages to Groq and return only the generated text."""
+        api_key = os.getenv('GROQ_API_KEY')
+        if not api_key:
+            raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
+
         client = Groq(api_key=api_key)
         completion = client.chat.completions.create(
             model=MODEL_NAME,
