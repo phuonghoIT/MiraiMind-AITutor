@@ -4,7 +4,7 @@ import ClientNewConversationButton from "./chat/ClientNewConversationButton";
 
 export default function SideBar({
   conversations,
-  activeConversationId,
+  activeConversationId = null,
 }: {
   conversations: Conversation[];
   activeConversationId: number | null;
