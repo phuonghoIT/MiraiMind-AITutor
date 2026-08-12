@@ -32,6 +32,12 @@ export default function ChatPage() {
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
 
+  const [currentUser, setCurrentUser] = useState<{
+    id: number;
+    username: string;
+    email: string;
+  } | null>(null);
+
   // ---- HANDLERS ---- //
   const handleSendMessage = async () => {
     if (inputValue.trim() === "" || sending) return;
@@ -86,11 +92,6 @@ export default function ChatPage() {
   const handleNewConversation = async () => {
     try {
       setActiveConversationId(null);
-
-      //const newConv = await api.createConversation("New Conversation");
-
-      //setConversations((prev) => [...prev, newConv]);
-      //setActiveConversationId(newConv.id);
       setMessages([]);
     } catch (error) {
       console.error("Failed to create new conversation:", error);
@@ -157,6 +158,15 @@ export default function ChatPage() {
 
   // ---- EFFECTS ---- //
   useEffect(() => {
+    const storedUser =
+      localStorage.getItem("user") || sessionStorage.getItem("user");
+    if (storedUser) {
+      try {
+        setCurrentUser(JSON.parse(storedUser));
+      } catch (e) {
+        console.error("Failed to parse stored user", e);
+      }
+    }
     loadConversations();
   }, []);
 
@@ -261,20 +271,42 @@ export default function ChatPage() {
         </div>
 
         {/* User Info / Footer Sidebar */}
-        <div className="p-3 border-t border-sky-100 bg-slate-50/50 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-sky-200 text-sky-800 font-bold text-xs flex items-center justify-center">
-            US
+        <div className="p-3 border-t border-sky-100 bg-slate-50/50 flex items-center justify-between">
+          <div className="flex items-center gap-3 overflow-hidden">
+            {/* Avatar lấy chữ cái đầu của Username */}
+            <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase">
+              {currentUser?.username ? currentUser.username.slice(0, 2) : "US"}
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <p className="text-xs font-semibold text-slate-700 truncate">
+                {currentUser?.username || "Guest"}
+              </p>
+              <p className="text-[11px] text-slate-400 truncate">
+                {currentUser?.email || "No email"}
+              </p>
+            </div>
           </div>
-          <div className="flex-1 overflow-hidden">
-            <p className="text-xs font-semibold text-slate-700 truncate">
-              {" "}
-              Name{" "}
-            </p>
-            <p className="text-[11px] text-slate-400 truncate">
-              {" "}
-              email@gmail.com
-            </p>
-          </div>
+
+          {/* Nút Đăng xuất */}
+          <button
+            onClick={() => api.logout()}
+            title="Logout"
+            className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+          >
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l3 3m0 0l-3 3m3-3H2.25"
+              />
+            </svg>
+          </button>
         </div>
       </aside>
 

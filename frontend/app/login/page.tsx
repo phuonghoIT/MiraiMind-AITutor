@@ -76,13 +76,15 @@ export default function LoginPage() {
       }
 
       if (isLogin) {
-        if (rememberMe) {
-          localStorage.setItem("access_token", data.data.access_token);
-          localStorage.setItem("refresh_token", data.data.refresh_token);
-        } else {
-          sessionStorage.setItem("access_token", data.data.access_token);
-          sessionStorage.setItem("refresh_token", data.data.refresh_token);
+        const storage = rememberMe ? localStorage : sessionStorage;
+
+        storage.setItem("access_token", data.data.access_token);
+        storage.setItem("refresh_token", data.data.refresh_token);
+
+        if (data.data.user) {
+          storage.setItem("user", JSON.stringify(data.data.user));
         }
+
         router.push("/chat");
       } else {
         setIsLogin(true);
