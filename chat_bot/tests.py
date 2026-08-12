@@ -6,6 +6,8 @@ from rest_framework.test import APITestCase
 
 from .models import Conversation, Message
 from .services import MessageService, ConversationService
+
+
 # Create your tests here.
 class ConversationModelTestCase(APITestCase):
     def test_create_conversation(self):
@@ -16,7 +18,9 @@ class ConversationModelTestCase(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['data']['title'], 'Test create conversation')
-        self.assertTrue(Conversation.objects.filter(title='Test create conversation').exists())
+        self.assertTrue(
+            Conversation.objects.filter(title='Test create conversation').exists()
+        )
 
     def test_create_conversation_without_title_uses_default_title(self):
         response = self.client.post(
@@ -27,8 +31,7 @@ class ConversationModelTestCase(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['data']['title'], 'New Conversation')
-        
-                
+
     def test_list_conversations(self):
         # Create some conversations first
         Conversation.objects.create(title='Conversation 1')
@@ -37,7 +40,8 @@ class ConversationModelTestCase(APITestCase):
         response = self.client.get(reverse('create_list_conversations'))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data['data']), 2)
-        
+
+
 class MessageServiceTests(APITestCase):
     @patch(
         'chat_bot.services.MessageService._create_completion',
@@ -104,8 +108,3 @@ class ConversationSummaryTests(APITestCase):
             tenth_message.id,
         )
         mock_completion.assert_called_once()
-      
-    
-        
-      
-    
