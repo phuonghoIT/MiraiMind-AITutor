@@ -6,7 +6,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('chat_bot', '0004_conversation_summarized_until_message_id_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
@@ -16,7 +15,12 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='conversation',
             name='user',
-            field=models.ForeignKey(default=1, on_delete=django.db.models.deletion.CASCADE, related_name='conversations', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                default=1,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='conversations',
+                to=settings.AUTH_USER_MODEL,
+            ),
             preserve_default=False,
         ),
     ]

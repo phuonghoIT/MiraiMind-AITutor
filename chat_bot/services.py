@@ -59,9 +59,11 @@ class ConversationService:
         items_to_delete_count = current_count - max_conversations + 1
 
         if items_to_delete_count > 0:
-            oldest_ids = self._conversation_model.objects.filter(user=user).order_by('created_at')[
-                :items_to_delete_count
-            ].values_list('id', flat=True)
+            oldest_ids = (
+                self._conversation_model.objects.filter(user=user)
+                .order_by('created_at')[:items_to_delete_count]
+                .values_list('id', flat=True)
+            )
             self._conversation_model.objects.filter(id__in=oldest_ids).delete()
 
         return self._conversation_model.objects.create(user=user, title=title)
@@ -189,12 +191,8 @@ class MessageService:
             raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
 
         # Added timeout and retry logic to avoid hanging server
-        client = Groq(
-            api_key=api_key,
-            timeout=30.0,
-            max_retries=2
-        )
-        
+        client = Groq(api_key=api_key, timeout=30.0, max_retries=2)
+
         try:
             completion = client.chat.completions.create(
                 model=MODEL_NAME,
@@ -203,4 +201,6 @@ class MessageService:
             )
             return completion.choices[0].message.content or ''
         except Exception as e:
-            raise Exception("Error connecting to LLM API. Please try again later.") from e
+            raise Exception(
+                'Error connecting to LLM API. Please try again later.'
+            ) from e

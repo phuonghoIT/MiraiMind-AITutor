@@ -29,8 +29,7 @@ class ConversationListCreateView(APIView):
         if serializer.is_valid():
             # Pass validated data and user to Service
             conversation = conversation_service.create_conversation(
-                user=request.user,
-                title=serializer.validated_data.get('title')
+                user=request.user, title=serializer.validated_data.get('title')
             )
             return Response(
                 {
