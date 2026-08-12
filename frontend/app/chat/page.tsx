@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import SideBar from "@/app/_components/SideBar";
 
 interface Message {
   id: number;
@@ -18,7 +18,6 @@ interface Conversation {
 }
 
 export default function ChatPage() {
-  const router = useRouter();
   // ---- STATE ---- //
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -33,12 +32,6 @@ export default function ChatPage() {
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
-
-  const [currentUser, setCurrentUser] = useState<{
-    id: number;
-    username: string;
-    email: string;
-  } | null>(null);
 
   // ---- HANDLERS ---- //
   const handleSendMessage = async () => {
@@ -91,17 +84,6 @@ export default function ChatPage() {
     }
   };
 
-  const handleNewConversation = async () => {
-    try {
-      setActiveConversationId(null);
-      setMessages([]);
-    } catch (error) {
-      console.error("Failed to create new conversation:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const loadConversations = async () => {
     try {
       setLoading(true);
@@ -126,26 +108,6 @@ export default function ChatPage() {
     }
   };
 
-  const handleOpenConversation = async (conversationId: number) => {
-    try {
-      setActiveConversationId(conversationId);
-      setLoading(true);
-
-      const data = await api.getMessages(conversationId);
-
-      setMessages(data);
-    } catch (error) {
-      console.error("Failed to load messages:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleOpenLearningNote = () => {
-    // Logic to open the Learning Note page or modal
-    console.log("Opening Learning Note...");
-  };
-
   const handleSaveQuickNote = () => {
     if (!noteTitle.trim() && !noteContent.trim()) return;
     console.log("Quick Note Saved:", {
@@ -160,15 +122,6 @@ export default function ChatPage() {
 
   // ---- EFFECTS ---- //
   useEffect(() => {
-    const storedUser =
-      localStorage.getItem("user") || sessionStorage.getItem("user");
-    if (storedUser) {
-      try {
-        setCurrentUser(JSON.parse(storedUser));
-      } catch (e) {
-        console.error("Failed to parse stored user", e);
-      }
-    }
     loadConversations();
   }, []);
 
@@ -176,141 +129,10 @@ export default function ChatPage() {
   return (
     <div className="flex h-screen w-full bg-slate-50 text-slate-800 overflow-hidden font-sans">
       {/* ================= SIDEBAR ================= */}
-      <aside className="w-60 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
-        {/* Header Sidebar / Logo */}
-        <div className="p-4 border-b border-sky-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-700 text-base tracking-wide">
-              MiraiMind
-            </span>
-          </div>
-        </div>
-
-        {/* Main feature buttons */}
-        <div className="p-3 space-y-2 border-b border-sky-100/60">
-          {/* New conversation button */}
-          <button
-            onClick={handleNewConversation}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-medium text-sm transition-all duration-200 shadow-md shadow-sky-500/15 active:scale-[0.98] cursor-pointer"
-          >
-            <svg
-              className="w-5 h-5 stroke-current"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
-            </svg>
-            New Conversation
-          </button>
-
-          {/* Learning Note button */}
-          <button
-            onClick={handleOpenLearningNote}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100/80 text-sky-700 font-medium text-sm transition-all duration-200 border border-sky-200/60 cursor-pointer"
-          >
-            <svg
-              className="w-5 h-5 stroke-current text-sky-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="1.8"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18c-2.305 0-4.408.867-6 2.292m0-14.25v14.25"
-              />
-            </svg>
-            Learning Note
-          </button>
-        </div>
-
-        {/* History chat list */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1">
-          <div className="px-3 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-            Chat history
-          </div>
-
-          {conversations.map((conv) => {
-            const isActive = conv.id === activeConversationId;
-            return (
-              <button
-                key={conv.id}
-                onClick={() => handleOpenConversation(conv.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-all duration-150 flex items-center justify-between group cursor-pointer ${
-                  isActive
-                    ? "bg-sky-100/70 text-sky-800 font-medium border border-sky-200/50"
-                    : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                }`}
-              >
-                <div className="flex items-center gap-2.5 truncate">
-                  <svg
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive
-                        ? "text-sky-600"
-                        : "text-slate-400 group-hover:text-slate-500"
-                    }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.85 5.258 5.258 0 001.047-3.078C4.388 15.64 3 13.91 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
-                    />
-                  </svg>
-                  <span className="truncate">{conv.title}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* User Info / Footer Sidebar */}
-        <div className="p-3 border-t border-sky-100 bg-slate-50/50 flex items-center justify-between">
-          <div className="flex items-center gap-3 overflow-hidden">
-            {/* Avatar lấy chữ cái đầu của Username */}
-            <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase">
-              {currentUser?.username ? currentUser.username.slice(0, 2) : "US"}
-            </div>
-            <div className="flex-1 overflow-hidden">
-              <p className="text-xs font-semibold text-slate-700 truncate">
-                {currentUser?.username || "Guest"}
-              </p>
-              <p className="text-[11px] text-slate-400 truncate">
-                {currentUser?.email || "No email"}
-              </p>
-            </div>
-          </div>
-
-          {/* Nút Đăng xuất */}
-          <button
-            onClick={() => api.logout()}
-            title="Logout"
-            className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l3 3m0 0l-3 3m3-3H2.25"
-              />
-            </svg>
-          </button>
-        </div>
-      </aside>
+      <SideBar
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+      />  
 
       {/* ================= CHAT AREA ================= */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100">
