@@ -68,14 +68,26 @@ export const api = {
   },
 
   sendMessage: async (conversationId: number, content: string) => {
-    const res = await fetch(
-      `${API_BASE_URL}/conversations/${conversationId}/messages/`,
-      {
-        method: "POST",
-        headers: getHeaders(),
-        body: JSON.stringify({ content }),
-      }
-    );
+    const url = `${API_BASE_URL}/conversations/${conversationId}/messages/`;
+
+    console.log("REQUEST URL:", url);
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify({ content }),
+    });
+
+    console.log("STATUS:", res.status);
+    console.log("CONTENT TYPE:", res.headers.get("content-type"));
+
+    if (!res.ok) {
+      const errorText = await res.text();
+
+      console.error("SERVER RESPONSE:", errorText);
+
+      throw new Error(`Server error: ${res.status}`);
+    }
     const result = await res.json();
 
     if (res.ok && result.status === "success") {

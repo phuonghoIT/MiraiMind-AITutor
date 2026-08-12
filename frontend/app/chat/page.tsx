@@ -33,60 +33,70 @@ export default function ChatPage() {
   const [noteContent, setNoteContent] = useState("");
 
   // ---- HANDLERS ---- //
-  const handleSendMessage = () => {
-    if (inputValue.trim() === "") return;
+  const handleSendMessage = async () => {
+    if (inputValue.trim() === "" || sending) return;
 
-    const newMessage: Message = {
+    const userText = inputValue;
+    setInputValue("");
+    setSending(true);
+
+    // Temporary message (Optimistic Update)
+    const tempUserMsg: Message = {
       id: Date.now(),
       role: "user",
-      content: inputValue,
+      content: userText,
       created_at: new Date().toISOString(),
     };
+    setMessages((prev) => [...prev, tempUserMsg]);
 
-    setMessages((prevMessages) => [...prevMessages, newMessage]);
-    setInputValue("");
+    let currentConvId = activeConversationId;
 
-    setTimeout(() => {
-      const assistantMessage: Message = {
-        id: Date.now() + 1,
-        role: "assistant",
-        content: "Response from the assistant.",
-        created_at: new Date().toISOString(),
-      };
-      setMessages((prevMessages) => [...prevMessages, assistantMessage]);
-    }, 1000);
+    try {
+      // If no active conversation, create a new one
+      if (!currentConvId) {
+        const convTitle =
+          userText.length > 20 ? userText.slice(0, 20) + "..." : userText;
+
+        const newConv = await api.createConversation(convTitle);
+
+        setConversations((prev) => [newConv, ...prev]);
+        setActiveConversationId(newConv.id);
+        currentConvId = newConv.id;
+      }
+
+      if (!currentConvId) return; // Safety check
+      const resData = await api.sendMessage(currentConvId, userText); // API call to send the message
+      const { user_message, ai_message } = resData; // Backend return { user_message, ai_message }
+
+      // Update state messages from Backend
+      setMessages((prev) =>
+        prev
+          .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
+          .concat(ai_message)
+      );
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      // Delete message if failed
+      setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
+    } finally {
+      setSending(false);
+    }
   };
 
-  const handleNewConversation = () => {
-    const newConversation: Conversation = {
-      id: Date.now(),
-      title: "New Conversation",
-      created_at: new Date().toISOString(),
-    };
+  const handleNewConversation = async () => {
+    try {
+      setActiveConversationId(null);
 
-    setConversations((prevConversations) => [
-      ...prevConversations,
-      newConversation,
-    ]);
-    setActiveConversationId(newConversation.id);
-    setMessages([]);
-  };
+      //const newConv = await api.createConversation("New Conversation");
 
-  const handleOpenLearningNote = () => {
-    // Logic to open the Learning Note page or modal
-    console.log("Opening Learning Note...");
-  };
-
-  const handleSaveQuickNote = () => {
-    if (!noteTitle.trim() && !noteContent.trim()) return;
-    console.log("Quick Note Saved:", {
-      title: noteTitle,
-      content: noteContent,
-    });
-    // TODO: Gọi API lưu note nhanh nếu cần
-    setIsNoteOpen(false);
-    setNoteTitle("");
-    setNoteContent("");
+      //setConversations((prev) => [...prev, newConv]);
+      //setActiveConversationId(newConv.id);
+      setMessages([]);
+    } catch (error) {
+      console.error("Failed to create new conversation:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const loadConversations = async () => {
@@ -126,6 +136,23 @@ export default function ChatPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleOpenLearningNote = () => {
+    // Logic to open the Learning Note page or modal
+    console.log("Opening Learning Note...");
+  };
+
+  const handleSaveQuickNote = () => {
+    if (!noteTitle.trim() && !noteContent.trim()) return;
+    console.log("Quick Note Saved:", {
+      title: noteTitle,
+      content: noteContent,
+    });
+    // TODO: call API to save the note to backend or local storage
+    setIsNoteOpen(false);
+    setNoteTitle("");
+    setNoteContent("");
   };
 
   // ---- EFFECTS ---- //
@@ -281,17 +308,22 @@ export default function ChatPage() {
             <input
               type="text"
               value={inputValue}
+              disabled={sending}
               onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-              placeholder="Your question..."
+              onKeyDown={(e) =>
+                e.key === "Enter" && !sending && handleSendMessage()
+              }
+              placeholder={sending ? "AI is responding..." : "Your question..."}
               className="flex-1 bg-slate-50 border border-sky-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 transition-all duration-200"
             />
             <button
               onClick={handleSendMessage}
+              disabled={sending}
               className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer"
             >
-              Send
+              {sending ? "Sending..." : "Send"}
             </button>
+
             {/* Quick Note Button */}
             <button
               onClick={() => setIsNoteOpen(!isNoteOpen)}
