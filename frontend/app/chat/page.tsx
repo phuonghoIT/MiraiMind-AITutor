@@ -20,12 +20,14 @@ export default function ChatPage() {
   // ---- STATE ---- //
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
-  const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<
+    number | null
+  >(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
 
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
-  
+
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
@@ -77,7 +79,10 @@ export default function ChatPage() {
 
   const handleSaveQuickNote = () => {
     if (!noteTitle.trim() && !noteContent.trim()) return;
-    console.log("Quick Note Saved:", { title: noteTitle, content: noteContent });
+    console.log("Quick Note Saved:", {
+      title: noteTitle,
+      content: noteContent,
+    });
     // TODO: Gọi API lưu note nhanh nếu cần
     setIsNoteOpen(false);
     setNoteTitle("");
@@ -97,39 +102,27 @@ export default function ChatPage() {
 
         setActiveConversationId(firstConversation.id);
 
-        const messagesData = await api.getMessages(
-          firstConversation.id
-        );
+        const messagesData = await api.getMessages(firstConversation.id);
 
         setMessages(messagesData);
       }
     } catch (error) {
-      console.error(
-        "Failed to load conversations:",
-        error
-      );
+      console.error("Failed to load conversations:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleOpenConversation = async (
-    conversationId: number
-  ) => {
+  const handleOpenConversation = async (conversationId: number) => {
     try {
       setActiveConversationId(conversationId);
       setLoading(true);
 
-      const data = await api.getMessages(
-        conversationId
-      );
+      const data = await api.getMessages(conversationId);
 
       setMessages(data);
     } catch (error) {
-      console.error(
-        "Failed to load messages:",
-        error
-      );
+      console.error("Failed to load messages:", error);
     } finally {
       setLoading(false);
     }
@@ -391,7 +384,9 @@ export default function ChatPage() {
 
           {/* Footer Actions */}
           <div className="p-4 border-t border-sky-100 bg-white flex justify-between items-center">
-            <span className="text-[11px] text-slate-400">Auto-saves locally</span>
+            <span className="text-[11px] text-slate-400">
+              Auto-saves locally
+            </span>
             <button
               onClick={handleSaveQuickNote}
               className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-4 py-1.5 rounded-lg text-xs transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
