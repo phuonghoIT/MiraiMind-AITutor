@@ -132,7 +132,7 @@ export default function ChatPage() {
       <SideBar
         conversations={conversations}
         activeConversationId={activeConversationId}
-      />  
+      />
 
       {/* ================= CHAT AREA ================= */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100">

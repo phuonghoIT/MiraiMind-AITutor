@@ -59,7 +59,7 @@ export default function LearningNotesPage() {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-sky-100 pb-4">
             <h1 className="text-2xl font-bold text-slate-800 tracking-wide flex items-center gap-2">
-               Learning Notes
+              Learning Notes
             </h1>
           </div>
 
