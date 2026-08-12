@@ -44,27 +44,27 @@ class ConversationService:
     def __init__(self):
         self._conversation_model = Conversation
 
-    def list_conversations(self):
-        """Return all conversations in the model's default ordering."""
-        return self._conversation_model.objects.all()
+    def list_conversations(self, *, user):
+        """Return all conversations for the given user in the model's default ordering."""
+        return self._conversation_model.objects.filter(user=user)
 
-    def get_conversation(self, *, conversation_id):
+    def get_conversation(self, *, conversation_id, user):
         """Return one conversation or raise ``Conversation.DoesNotExist``."""
-        return self._conversation_model.objects.get(id=conversation_id)
+        return self._conversation_model.objects.get(id=conversation_id, user=user)
 
-    def create_conversation(self, *, title):
-        """Create and persist a conversation."""
-        current_count = self._conversation_model.objects.count()
+    def create_conversation(self, *, user, title):
+        """Create and persist a conversation for the user, with a per-user limit."""
+        current_count = self._conversation_model.objects.filter(user=user).count()
         max_conversations = 10
         items_to_delete_count = current_count - max_conversations + 1
 
         if items_to_delete_count > 0:
-            oldest_ids = self._conversation_model.objects.order_by('created_at')[
+            oldest_ids = self._conversation_model.objects.filter(user=user).order_by('created_at')[
                 :items_to_delete_count
             ].values_list('id', flat=True)
             self._conversation_model.objects.filter(id__in=oldest_ids).delete()
 
-        return self._conversation_model.objects.create(title=title)
+        return self._conversation_model.objects.create(user=user, title=title)
 
     def update_conversation(self, *, conversation, data):
         """Apply validated changes to a conversation and persist them."""
@@ -86,7 +86,7 @@ class MessageService:
     def send_user_message_and_get_reply(self, *, conversation, content):
         """save user message, call LLM API, save AI reply, and return both messages."""
 
-        # 1.save user message
+        # 1. save user message
         user_msg = self._message_model.objects.create(
             conversation=conversation, role='user', content=content
         )
@@ -102,7 +102,7 @@ class MessageService:
 
         self._update_conversation_summary_if_needed(conversation=conversation)
 
-        # Trả về cả tin nhắn của User và AI (hoặc chỉ tin nhắn AI tùy FE cần)
+        # Return both user and AI messages
         return user_msg, ai_msg
 
     def _call_llm_api(self, *, conversation):
@@ -188,10 +188,19 @@ class MessageService:
         if not api_key:
             raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
 
-        client = Groq(api_key=api_key)
-        completion = client.chat.completions.create(
-            model=MODEL_NAME,
-            messages=messages,
-            temperature=0.2,
+        # Added timeout and retry logic to avoid hanging server
+        client = Groq(
+            api_key=api_key,
+            timeout=30.0,
+            max_retries=2
         )
-        return completion.choices[0].message.content or ''
+        
+        try:
+            completion = client.chat.completions.create(
+                model=MODEL_NAME,
+                messages=messages,
+                temperature=0.2,
+            )
+            return completion.choices[0].message.content or ''
+        except Exception as e:
+            raise Exception("Error connecting to LLM API. Please try again later.") from e
