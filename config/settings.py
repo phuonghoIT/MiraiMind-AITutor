@@ -161,7 +161,6 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'API for Programming Learning Support Applications',
     'VERSION': '1.0.0',
 }
-
 # Auth
 
 from datetime import timedelta

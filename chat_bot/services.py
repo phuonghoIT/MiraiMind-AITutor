@@ -159,7 +159,7 @@ class MessageService:
                 'role': 'system',
                 'content': (
                     'Create a concise, factual memory of this conversation. '
-                    'Preserve the learner\'s goal, what they understand or do not '
+                    "Preserve the learner's goal, what they understand or do not "
                     'understand, and unresolved questions. Do not invent details.'
                 ),
             }

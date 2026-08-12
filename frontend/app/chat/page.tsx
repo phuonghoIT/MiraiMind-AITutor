@@ -1,44 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 
 interface Message {
   id: number;
   role: "user" | "assistant";
   content: string;
   created_at: string;
-  conversation_id: number;
 }
 
 interface Conversation {
   id: number;
   title: string;
   created_at: string;
-  updated_at: string;
 }
 
 export default function ChatPage() {
   // ---- STATE ---- //
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 1,
-      role: "assistant",
-      content: "Hi! How can I help you today?",
-      created_at: new Date().toISOString(),
-      conversation_id: 1,
-    },
-  ]);
-
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
-  const [activeConversationId, setActiveConversationId] = useState<number>(1);
-  const [conversations, setConversations] = useState<Conversation[]>([
-    {
-      id: 1,
-      title: "Default Conversation",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-  ]);
+  const [activeConversationId, setActiveConversationId] = useState<
+    number | null
+  >(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  const [isNoteOpen, setIsNoteOpen] = useState(false);
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
 
   // ---- HANDLERS ---- //
   const handleSendMessage = () => {
@@ -49,7 +41,6 @@ export default function ChatPage() {
       role: "user",
       content: inputValue,
       created_at: new Date().toISOString(),
-      conversation_id: activeConversationId,
     };
 
     setMessages((prevMessages) => [...prevMessages, newMessage]);
@@ -61,7 +52,6 @@ export default function ChatPage() {
         role: "assistant",
         content: "Response from the assistant.",
         created_at: new Date().toISOString(),
-        conversation_id: activeConversationId,
       };
       setMessages((prevMessages) => [...prevMessages, assistantMessage]);
     }, 1000);
@@ -72,7 +62,6 @@ export default function ChatPage() {
       id: Date.now(),
       title: "New Conversation",
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
     };
 
     setConversations((prevConversations) => [
@@ -88,11 +77,67 @@ export default function ChatPage() {
     console.log("Opening Learning Note...");
   };
 
+  const handleSaveQuickNote = () => {
+    if (!noteTitle.trim() && !noteContent.trim()) return;
+    console.log("Quick Note Saved:", {
+      title: noteTitle,
+      content: noteContent,
+    });
+    // TODO: Gọi API lưu note nhanh nếu cần
+    setIsNoteOpen(false);
+    setNoteTitle("");
+    setNoteContent("");
+  };
+
+  const loadConversations = async () => {
+    try {
+      setLoading(true);
+
+      const data = await api.getConversations();
+
+      setConversations(data);
+
+      if (data.length > 0) {
+        const firstConversation = data[0];
+
+        setActiveConversationId(firstConversation.id);
+
+        const messagesData = await api.getMessages(firstConversation.id);
+
+        setMessages(messagesData);
+      }
+    } catch (error) {
+      console.error("Failed to load conversations:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenConversation = async (conversationId: number) => {
+    try {
+      setActiveConversationId(conversationId);
+      setLoading(true);
+
+      const data = await api.getMessages(conversationId);
+
+      setMessages(data);
+    } catch (error) {
+      console.error("Failed to load messages:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ---- EFFECTS ---- //
+  useEffect(() => {
+    loadConversations();
+  }, []);
+
   // ---- RENDER ---- //
   return (
     <div className="flex h-screen w-full bg-slate-50 text-slate-800 overflow-hidden font-sans">
       {/* ================= SIDEBAR ================= */}
-      <aside className="w-72 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
+      <aside className="w-60 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
         {/* Header Sidebar / Logo */}
         <div className="p-4 border-b border-sky-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -124,7 +169,7 @@ export default function ChatPage() {
             New Conversation
           </button>
 
-          {/* Nút Learning Note */}
+          {/* Learning Note button */}
           <button
             onClick={handleOpenLearningNote}
             className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100/80 text-sky-700 font-medium text-sm transition-all duration-200 border border-sky-200/60 cursor-pointer"
@@ -156,7 +201,7 @@ export default function ChatPage() {
             return (
               <button
                 key={conv.id}
-                onClick={() => setActiveConversationId(conv.id)}
+                onClick={() => handleOpenConversation(conv.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-all duration-150 flex items-center justify-between group cursor-pointer ${
                   isActive
                     ? "bg-sky-100/70 text-sky-800 font-medium border border-sky-200/50"
@@ -246,6 +291,107 @@ export default function ChatPage() {
               className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer"
             >
               Send
+            </button>
+            {/* Quick Note Button */}
+            <button
+              onClick={() => setIsNoteOpen(!isNoteOpen)}
+              title="Quick Note"
+              className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
+                isNoteOpen
+                  ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
+                  : "bg-amber-50 hover:bg-amber-100/80 text-amber-600 border-amber-200/70"
+              }`}
+            >
+              <svg
+                className="w-5 h-5 stroke-current"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="1.8"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      {/* ================= QUICK NOTE PANEL (Slide-in bên phải) ================= */}
+      <div
+        className={`h-full border-l border-sky-100 bg-white shadow-xl z-20 flex flex-col transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+          isNoteOpen ? "w-80 sm:w-96 opacity-100" : "w-0 opacity-0 border-l-0"
+        }`}
+      >
+        <div className="w-80 sm:w-96 flex flex-col h-full">
+          {/* Header Popup Note */}
+          <div className="p-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/50">
+            <div className="flex items-center gap-2 text-sky-700 font-semibold text-sm">
+              <svg
+                className="w-4 h-4 stroke-current"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"
+                />
+              </svg>
+              Quick Note
+            </div>
+            <button
+              onClick={() => setIsNoteOpen(false)}
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+
+          {/* Note Body (Lấy cảm hứng từ iPhone Notes) */}
+          <div className="flex-1 p-5 flex flex-col gap-3 overflow-y-auto bg-slate-50/30">
+            {/* Note Title */}
+            <input
+              type="text"
+              value={noteTitle}
+              onChange={(e) => setNoteTitle(e.target.value)}
+              placeholder="Title"
+              className="w-full bg-transparent text-slate-800 font-bold text-lg focus:outline-none placeholder-slate-400 border-b border-sky-100 pb-2"
+            />
+
+            {/* Note Content */}
+            <textarea
+              value={noteContent}
+              onChange={(e) => setNoteContent(e.target.value)}
+              placeholder="Start typing your note here..."
+              className="w-full flex-1 bg-transparent text-slate-700 text-sm focus:outline-none placeholder-slate-400 resize-none leading-relaxed"
+            />
+          </div>
+
+          {/* Footer Actions */}
+          <div className="p-4 border-t border-sky-100 bg-white flex justify-between items-center">
+            <span className="text-[11px] text-slate-400">
+              Auto-saves locally
+            </span>
+            <button
+              onClick={handleSaveQuickNote}
+              className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-4 py-1.5 rounded-lg text-xs transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
+            >
+              Save Note
             </button>
           </div>
         </div>
