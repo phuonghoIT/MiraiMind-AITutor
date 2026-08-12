@@ -1,8 +1,16 @@
 const API_BASE_URL = "http://127.0.0.1:8000/api/chat";
 
 const getHeaders = () => {
+  if (typeof window === "undefined") {
+    return {
+      "Content-Type": "application/json",
+    };
+  }
+
   const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    localStorage.getItem("access_token") ||
+    sessionStorage.getItem("access_token");
+
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -10,6 +18,36 @@ const getHeaders = () => {
 };
 
 export const api = {
+  // ---- Auth API ----
+  login: async (credentials: { username: string; password: string }) => {
+    const res = await fetch(`${API_BASE_URL}/auth/login/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(credentials),
+    });
+    const result = await res.json();
+    if (res.ok && result.status === "success") {
+      localStorage.setItem("access_token", result.data.access_token);
+      localStorage.setItem("refresh_token", result.data.refresh_token);
+      localStorage.setItem("user", JSON.stringify(result.data.user));
+      return result.data;
+    }
+    throw new Error(result.message || "Loggin failed");
+  },
+
+  logout: () => {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    localStorage.removeItem("user");
+
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("refresh_token");
+    sessionStorage.removeItem("user");
+
+    window.location.href = "/login";
+  },
+
+  // ---- Chat API ----
   createConversation: async (title: string = "New Conversation") => {
     try {
       const res = await fetch(`${API_BASE_URL}/conversations/`, {
@@ -68,14 +106,26 @@ export const api = {
   },
 
   sendMessage: async (conversationId: number, content: string) => {
-    const res = await fetch(
-      `${API_BASE_URL}/conversations/${conversationId}/messages/`,
-      {
-        method: "POST",
-        headers: getHeaders(),
-        body: JSON.stringify({ content }),
-      }
-    );
+    const url = `${API_BASE_URL}/conversations/${conversationId}/messages/`;
+
+    console.log("REQUEST URL:", url);
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: getHeaders(),
+      body: JSON.stringify({ content }),
+    });
+
+    console.log("STATUS:", res.status);
+    console.log("CONTENT TYPE:", res.headers.get("content-type"));
+
+    if (!res.ok) {
+      const errorText = await res.text();
+
+      console.error("SERVER RESPONSE:", errorText);
+
+      throw new Error(`Server error: ${res.status}`);
+    }
     const result = await res.json();
 
     if (res.ok && result.status === "success") {

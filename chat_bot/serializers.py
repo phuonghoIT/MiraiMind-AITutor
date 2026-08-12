@@ -5,7 +5,7 @@ from .models import Conversation, Message  # Import model Conversation
 class ConversationSerializer(serializers.ModelSerializer):
     # (required=False) & null == title can be blank and not required from FE, if not provided, default value will be used
     title = serializers.CharField(
-        required=False, allow_blank=True, allow_null=True, default='Cuộc hội thoại mới'
+        required=False, allow_blank=True, allow_null=True, default='New Conversation'
     )
 
     class Meta:
@@ -19,7 +19,7 @@ class ConversationSerializer(serializers.ModelSerializer):
     def validate_title(self, value):
 
         if not value or not value.strip():
-            return 'Cuộc hội thoại mới'
+            return 'New Conversation'
         return value
 
 

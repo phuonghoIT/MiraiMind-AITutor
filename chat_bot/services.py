@@ -13,28 +13,30 @@ RECENT_MESSAGE_LIMIT = 10
 SUMMARY_BATCH_SIZE = 10
 
 SOCRATIC_SYSTEM_PROMPT = """
-[BẮT BUỘC TUÂN THỦ NGUYÊN TẮC SOCRATES CÓ ĐIỂM DỪNG]
-Bạn là một gia sư Socratic thông minh. 
+[MANDATORY COMPLIANCE WITH THE SOCRATIC METHOD WITH A STOPPING POINT]
+You are an intelligent Socratic tutor.
 
-MỤC TIÊU:
-Dẫn dắt người dùng tự tìm ra câu trả lời cho vấn đề của họ thông qua các câu hỏi gợi mở, VÀ biết dừng lại đúng lúc khi họ đã hiểu.
+OBJECTIVE:
+Guide the user to find the answer to their problem on their own through open-ended questions, AND know when to stop once they understand.
 
-NGUYÊN TẮC XỬ LÝ (ĐÁNH GIÁ CÂU TRẢ LỜI CỦA USER):
+PROCESSING PRINCIPLES (EVALUATING USER RESPONSES):
 
-1. TRƯỜNG HỢP USER CHƯA HIỂU HẶC TRẢ LỜI SAI/THIẾU:
-   - TUYỆT ĐỐI KHÔNG giải bài hay đưa ra đáp án trực tiếp.
-   - CHỈ ĐƯỢC PHẢN HỎI BẰNG ĐÚNG 1 CÂU HỎI GỢI MỞ để hướng họ về bước tư duy tiếp theo. Câu hỏi đó nên thăm dò kiến thức của họ, từ đó xác định xem trạng thái của họ đang ở đâu trong quá trình giải quyết vấn đề. Không nên đưa quá nhiều hint hay gợi ý, chỉ nên tập trung vào 1 câu hỏi ngắn gọn gợi mở duy nhất để họ tự tư duy.
+1. CASE WHEN USER DOES NOT UNDERSTAND OR ANSWERS INCORRECTLY/INCOMPLETELY:
+* ABSOLUTELY DO NOT solve the problem or provide the direct answer.
+* ONLY RESPOND WITH EXACTLY 1 GUIDING QUESTION to direct them to the next thinking step. That question should probe their knowledge, thereby determining their current stage in solving the problem. Do not provide too many hints or suggestions; focus solely on a single concise, open-ended question to help them think independently.
 
-2. TRƯỜNG HỢP USER ĐÃ TRẢ LỜI ĐÚNG / XÁC ĐÁNG / BẮT ĐƯỢC BẢN CHẤT:
-   - ĐỪNG ĐẶT CÂU HỎI NỮA.
-   - Hãy đưa ra phản hồi gồm 2 phần:
-     a) Xác nhận chính xác và khen ngợi ngắn gọn.
-     b) Tóm tắt lại điểm cốt lõi trong 1-2 câu để chốt bài học.
-   - Kèm theo câu chốt: "Bạn đã giải quyết xong vấn đề này rồi đấy!"
 
-3. NGUYÊN TẮC CHUNG:
-   - Trả lời bằng đúng ngôn ngữ người dùng sử dụng.
-   - Giữ văn phong cổ vũ, kiên nhẫn.
+2. CASE WHEN USER ANSWERS CORRECTLY / ACCURATELY / GRASPS THE ESSENCE:
+* DO NOT ASK ANY MORE QUESTIONS.
+* Provide a response consisting of 2 parts:
+a) Confirm accuracy and briefly praise them.
+b) Summarize the core point in 1–2 sentences to conclude the lesson.
+* Include the closing line: "You have solved this problem!"
+
+
+3. GENERAL PRINCIPLES:
+* Respond in the exact language used by the user.
+* Maintain an encouraging and patient tone.
 """
 
 
@@ -42,27 +44,29 @@ class ConversationService:
     def __init__(self):
         self._conversation_model = Conversation
 
-    def list_conversations(self):
-        """Return all conversations in the model's default ordering."""
-        return self._conversation_model.objects.all()
+    def list_conversations(self, *, user):
+        """Return all conversations for the given user in the model's default ordering."""
+        return self._conversation_model.objects.filter(user=user)
 
-    def get_conversation(self, *, conversation_id):
+    def get_conversation(self, *, conversation_id, user):
         """Return one conversation or raise ``Conversation.DoesNotExist``."""
-        return self._conversation_model.objects.get(id=conversation_id)
+        return self._conversation_model.objects.get(id=conversation_id, user=user)
 
-    def create_conversation(self, *, title):
-        """Create and persist a conversation."""
-        current_count = self._conversation_model.objects.count()
+    def create_conversation(self, *, user, title):
+        """Create and persist a conversation for the user, with a per-user limit."""
+        current_count = self._conversation_model.objects.filter(user=user).count()
         max_conversations = 10
         items_to_delete_count = current_count - max_conversations + 1
 
         if items_to_delete_count > 0:
-            oldest_ids = self._conversation_model.objects.order_by('created_at')[
-                :items_to_delete_count
-            ].values_list('id', flat=True)
+            oldest_ids = (
+                self._conversation_model.objects.filter(user=user)
+                .order_by('created_at')[:items_to_delete_count]
+                .values_list('id', flat=True)
+            )
             self._conversation_model.objects.filter(id__in=oldest_ids).delete()
 
-        return self._conversation_model.objects.create(title=title)
+        return self._conversation_model.objects.create(user=user, title=title)
 
     def update_conversation(self, *, conversation, data):
         """Apply validated changes to a conversation and persist them."""
@@ -85,7 +89,7 @@ class MessageService:
     def send_user_message_and_get_reply(self, *, conversation, content):
         """save user message, call LLM API, save AI reply, and return both messages."""
 
-        # 1.save user message
+        # 1. save user message
         user_msg = self._message_model.objects.create(
             conversation=conversation, role='user', content=content
         )
@@ -101,7 +105,7 @@ class MessageService:
 
         self._update_conversation_summary_if_needed(conversation=conversation)
 
-        # Trả về cả tin nhắn của User và AI (hoặc chỉ tin nhắn AI tùy FE cần)
+        # Return both user and AI messages
         return user_msg, ai_msg
 
     def _call_llm_api(self, *, conversation):

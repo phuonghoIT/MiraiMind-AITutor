@@ -9,8 +9,6 @@ class Conversation(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='conversations',
-        null=True,
-        blank=True,  # this is my intention, to allow conversations without a user (for anonymous users), this will be fixed later when we implement user authentication
     )
     title = models.CharField(max_length=255, default='New Conversation')
     created_at = models.DateTimeField(auto_now_add=True)

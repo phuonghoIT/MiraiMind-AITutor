@@ -1,6 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 
 from chat_bot.models import Conversation, Message
 from .serializers import ConversationSerializer, MessageSerializer
@@ -12,9 +13,11 @@ message_service = services.MessageService()
 
 
 class ConversationListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
     # List all conversations (GET http://api/chat/conversations/)
     def get(self, request):
-        conversations = conversation_service.list_conversations()
+        conversations = conversation_service.list_conversations(user=request.user)
         serializer = ConversationSerializer(conversations, many=True)
         return Response(
             {'status': 'success', 'data': serializer.data}, status=status.HTTP_200_OK
@@ -24,9 +27,9 @@ class ConversationListCreateView(APIView):
     def post(self, request):
         serializer = ConversationSerializer(data=request.data)
         if serializer.is_valid():
-            # Truyền validated data vào Service
+            # Pass validated data and user to Service
             conversation = conversation_service.create_conversation(
-                title=serializer.validated_data.get('title')
+                user=request.user, title=serializer.validated_data.get('title')
             )
             return Response(
                 {
@@ -43,11 +46,13 @@ class ConversationListCreateView(APIView):
 
 
 class DetailConversationsView(APIView):
+    permission_classes = [IsAuthenticated]
+
     # Find a specific conversation by ID (GET http://api/chat/conversations/<conversation_id>/)
     def get(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
-                conversation_id=conversation_id
+                conversation_id=conversation_id, user=request.user
             )
             serializer = ConversationSerializer(conversation)
             return Response(
@@ -64,7 +69,7 @@ class DetailConversationsView(APIView):
     def delete(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
-                conversation_id=conversation_id
+                conversation_id=conversation_id, user=request.user
             )
             conversation_service.delete_conversation(conversation=conversation)
             return Response(
@@ -81,7 +86,7 @@ class DetailConversationsView(APIView):
     def patch(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
-                conversation_id=conversation_id
+                conversation_id=conversation_id, user=request.user
             )
             serializer = ConversationSerializer(
                 conversation, data=request.data, partial=True
@@ -113,10 +118,12 @@ class DetailConversationsView(APIView):
 
 
 class SendMessageView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
-                conversation_id=conversation_id
+                conversation_id=conversation_id, user=request.user
             )
         except Conversation.DoesNotExist:
             return Response(
@@ -124,7 +131,7 @@ class SendMessageView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        # 2. Validate input content bằng Serializer
+        # Validate input content using Serializer
         serializer = MessageSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(
@@ -132,12 +139,12 @@ class SendMessageView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # 3. Đẩy toàn bộ công việc lưu DB & gọi AI cho Service xử lý
+        # Delegate saving to DB and calling AI to the Service
         user_msg, ai_msg = message_service.send_user_message_and_get_reply(
             conversation=conversation, content=serializer.validated_data['content']
         )
 
-        # 4. Trả kết quả về cho FE
+        # Return results to Frontend
         return Response(
             {
                 'status': 'success',
@@ -152,7 +159,7 @@ class SendMessageView(APIView):
     def get(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
-                conversation_id=conversation_id
+                conversation_id=conversation_id, user=request.user
             )
             return Response(
                 {
