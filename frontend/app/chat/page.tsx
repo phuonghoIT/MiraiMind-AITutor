@@ -32,61 +32,72 @@ export default function ChatPage() {
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
 
-  // ---- HANDLERS ---- //
-  const handleSendMessage = () => {
-    if (inputValue.trim() === "") return;
+  const [currentUser, setCurrentUser] = useState<{
+    id: number;
+    username: string;
+    email: string;
+  } | null>(null);
 
-    const newMessage: Message = {
+  // ---- HANDLERS ---- //
+  const handleSendMessage = async () => {
+    if (inputValue.trim() === "" || sending) return;
+
+    const userText = inputValue;
+    setInputValue("");
+    setSending(true);
+
+    // Temporary message (Optimistic Update)
+    const tempUserMsg: Message = {
       id: Date.now(),
       role: "user",
-      content: inputValue,
+      content: userText,
       created_at: new Date().toISOString(),
     };
+    setMessages((prev) => [...prev, tempUserMsg]);
 
-    setMessages((prevMessages) => [...prevMessages, newMessage]);
-    setInputValue("");
+    let currentConvId = activeConversationId;
 
-    setTimeout(() => {
-      const assistantMessage: Message = {
-        id: Date.now() + 1,
-        role: "assistant",
-        content: "Response from the assistant.",
-        created_at: new Date().toISOString(),
-      };
-      setMessages((prevMessages) => [...prevMessages, assistantMessage]);
-    }, 1000);
+    try {
+      // If no active conversation, create a new one
+      if (!currentConvId) {
+        const convTitle =
+          userText.length > 20 ? userText.slice(0, 20) + "..." : userText;
+
+        const newConv = await api.createConversation(convTitle);
+
+        setConversations((prev) => [newConv, ...prev]);
+        setActiveConversationId(newConv.id);
+        currentConvId = newConv.id;
+      }
+
+      if (!currentConvId) return; // Safety check
+      const resData = await api.sendMessage(currentConvId, userText); // API call to send the message
+      const { user_message, ai_message } = resData; // Backend return { user_message, ai_message }
+
+      // Update state messages from Backend
+      setMessages((prev) =>
+        prev
+          .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
+          .concat(ai_message)
+      );
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      // Delete message if failed
+      setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
+    } finally {
+      setSending(false);
+    }
   };
 
-  const handleNewConversation = () => {
-    const newConversation: Conversation = {
-      id: Date.now(),
-      title: "New Conversation",
-      created_at: new Date().toISOString(),
-    };
-
-    setConversations((prevConversations) => [
-      ...prevConversations,
-      newConversation,
-    ]);
-    setActiveConversationId(newConversation.id);
-    setMessages([]);
-  };
-
-  const handleOpenLearningNote = () => {
-    // Logic to open the Learning Note page or modal
-    console.log("Opening Learning Note...");
-  };
-
-  const handleSaveQuickNote = () => {
-    if (!noteTitle.trim() && !noteContent.trim()) return;
-    console.log("Quick Note Saved:", {
-      title: noteTitle,
-      content: noteContent,
-    });
-    // TODO: Gọi API lưu note nhanh nếu cần
-    setIsNoteOpen(false);
-    setNoteTitle("");
-    setNoteContent("");
+  const handleNewConversation = async () => {
+    try {
+      setActiveConversationId(null);
+      setMessages([]);
+    } catch (error) {
+      console.error("Failed to create new conversation:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const loadConversations = async () => {
@@ -128,8 +139,34 @@ export default function ChatPage() {
     }
   };
 
+  const handleOpenLearningNote = () => {
+    // Logic to open the Learning Note page or modal
+    console.log("Opening Learning Note...");
+  };
+
+  const handleSaveQuickNote = () => {
+    if (!noteTitle.trim() && !noteContent.trim()) return;
+    console.log("Quick Note Saved:", {
+      title: noteTitle,
+      content: noteContent,
+    });
+    // TODO: call API to save the note to backend or local storage
+    setIsNoteOpen(false);
+    setNoteTitle("");
+    setNoteContent("");
+  };
+
   // ---- EFFECTS ---- //
   useEffect(() => {
+    const storedUser =
+      localStorage.getItem("user") || sessionStorage.getItem("user");
+    if (storedUser) {
+      try {
+        setCurrentUser(JSON.parse(storedUser));
+      } catch (e) {
+        console.error("Failed to parse stored user", e);
+      }
+    }
     loadConversations();
   }, []);
 
@@ -234,20 +271,42 @@ export default function ChatPage() {
         </div>
 
         {/* User Info / Footer Sidebar */}
-        <div className="p-3 border-t border-sky-100 bg-slate-50/50 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-sky-200 text-sky-800 font-bold text-xs flex items-center justify-center">
-            US
+        <div className="p-3 border-t border-sky-100 bg-slate-50/50 flex items-center justify-between">
+          <div className="flex items-center gap-3 overflow-hidden">
+            {/* Avatar lấy chữ cái đầu của Username */}
+            <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase">
+              {currentUser?.username ? currentUser.username.slice(0, 2) : "US"}
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <p className="text-xs font-semibold text-slate-700 truncate">
+                {currentUser?.username || "Guest"}
+              </p>
+              <p className="text-[11px] text-slate-400 truncate">
+                {currentUser?.email || "No email"}
+              </p>
+            </div>
           </div>
-          <div className="flex-1 overflow-hidden">
-            <p className="text-xs font-semibold text-slate-700 truncate">
-              {" "}
-              Name{" "}
-            </p>
-            <p className="text-[11px] text-slate-400 truncate">
-              {" "}
-              email@gmail.com
-            </p>
-          </div>
+
+          {/* Nút Đăng xuất */}
+          <button
+            onClick={() => api.logout()}
+            title="Logout"
+            className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+          >
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l3 3m0 0l-3 3m3-3H2.25"
+              />
+            </svg>
+          </button>
         </div>
       </aside>
 
@@ -281,17 +340,22 @@ export default function ChatPage() {
             <input
               type="text"
               value={inputValue}
+              disabled={sending}
               onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-              placeholder="Your question..."
+              onKeyDown={(e) =>
+                e.key === "Enter" && !sending && handleSendMessage()
+              }
+              placeholder={sending ? "AI is responding..." : "Your question..."}
               className="flex-1 bg-slate-50 border border-sky-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 transition-all duration-200"
             />
             <button
               onClick={handleSendMessage}
+              disabled={sending}
               className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer"
             >
-              Send
+              {sending ? "Sending..." : "Send"}
             </button>
+
             {/* Quick Note Button */}
             <button
               onClick={() => setIsNoteOpen(!isNoteOpen)}
