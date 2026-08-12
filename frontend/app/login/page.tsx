@@ -33,7 +33,7 @@ export default function LoginPage() {
         ? { username, password }
         : { username, email, password, confirm_password: confirmPassword };
 
-      const res = await fetch(`http://localhost:8000${endpoint}`, {
+      const res = await fetch(`http://127.0.0.1:8000${endpoint}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
