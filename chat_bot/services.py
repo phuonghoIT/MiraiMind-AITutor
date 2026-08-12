@@ -5,12 +5,10 @@ for conversations live here so that they can be reused by other entry points
 (for example a command or a future WebSocket consumer).
 """
 
-import os
-from .models import Conversation, Message
-from django.core.exceptions import ImproperlyConfigured
-from groq import Groq
+from core.llm import get_llm_client
 
-MODEL_NAME = 'llama-3.3-70b-versatile'
+from .models import Conversation, Message
+
 RECENT_MESSAGE_LIMIT = 10
 SUMMARY_BATCH_SIZE = 10
 
@@ -82,6 +80,7 @@ class ConversationService:
 class MessageService:
     def __init__(self):
         self._message_model = Message
+        self.llm_client = get_llm_client()
 
     def send_user_message_and_get_reply(self, *, conversation, content):
         """save user message, call LLM API, save AI reply, and return both messages."""
@@ -138,7 +137,7 @@ class MessageService:
             for message in messages_since_last_summary
         )
 
-        return self._create_completion(messages=messages)
+        return self.llm_client.create_completion(messages=messages)
 
     def _update_conversation_summary_if_needed(self, *, conversation):
         """Update rolling memory while keeping recent messages unsummarized."""
@@ -176,22 +175,10 @@ class MessageService:
             for message in messages_to_summarize
         )
 
-        conversation.summary = self._create_completion(messages=summary_messages)
+        conversation.summary = self.llm_client.create_completion(
+            messages=summary_messages
+        )
         conversation.summarized_until_message_id = messages_to_summarize[-1].id
         conversation.save(
             update_fields=['summary', 'summarized_until_message_id', 'updated_at']
         )
-
-    def _create_completion(self, *, messages):
-        """Send messages to Groq and return only the generated text."""
-        api_key = os.getenv('GROQ_API_KEY')
-        if not api_key:
-            raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
-
-        client = Groq(api_key=api_key)
-        completion = client.chat.completions.create(
-            model=MODEL_NAME,
-            messages=messages,
-            temperature=0.2,
-        )
-        return completion.choices[0].message.content or ''
