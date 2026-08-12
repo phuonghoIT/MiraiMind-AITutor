@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 
 interface Message {
@@ -17,6 +18,7 @@ interface Conversation {
 }
 
 export default function ChatPage() {
+  const router = useRouter();
   // ---- STATE ---- //
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -74,6 +76,7 @@ export default function ChatPage() {
 
   const handleOpenLearningNote = () => {
     // Logic to open the Learning Note page or modal
+    router.push("/notes");
     console.log("Opening Learning Note...");
   };
 
