@@ -10,10 +10,10 @@ class LearningNote(models.Model):
     embedding = VectorField(dimensions=EMBEDDING_DIMENSIONS, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    conversation = models.ForeignKey(
+    conversation = models.OneToOneField(
         'chat_bot.Conversation',
         on_delete=models.CASCADE,
-        related_name='learning_notes',
+        related_name='learning_note',
     )
 
     class Meta:
