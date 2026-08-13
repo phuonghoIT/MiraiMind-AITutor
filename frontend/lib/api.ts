@@ -24,7 +24,11 @@ const getHeaders = (): Record<string, string> => {
   if (typeof window === "undefined") {
     return { "Content-Type": "application/json" };
   }
-  const token = getToken("access_token");
+  let token = getToken("access_token");
+  if (token) {
+    // Remove non-ASCII characters to prevent fetch TypeError
+    token = token.replace(/[^\x20-\x7E]/g, "");
+  }
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
