@@ -60,6 +60,7 @@ Output Structure (Adapt headings to match the user's language):
 [1 short sentence challenging the user to reflect on these questions and refine their note]
 """
 
+
 class ConversationListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -167,7 +168,8 @@ class DetailConversationsView(APIView):
 
 class SendMessageView(APIView):
     permission_classes = [IsAuthenticated]
-    #this for asking question in chatbot
+
+    # this for asking question in chatbot
     def post(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
@@ -189,7 +191,9 @@ class SendMessageView(APIView):
 
         # Delegate saving to DB and calling AI to the Service
         user_msg, ai_msg = message_service.send_user_message_and_get_reply(
-            conversation=conversation, content=serializer.validated_data['content'], prompt = SOCRATIC_SYSTEM_PROMPT
+            conversation=conversation,
+            content=serializer.validated_data['content'],
+            prompt=SOCRATIC_SYSTEM_PROMPT,
         )
 
         # Return results to Frontend
@@ -203,8 +207,6 @@ class SendMessageView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
-        
-    
 
     def get(self, request, conversation_id):
         try:
@@ -229,34 +231,41 @@ class SendMessageView(APIView):
 
 class SendReviewView(APIView):
     permission_classes = [IsAuthenticated]
-    
+
     def post(self, request, conversation_id):
-            try:
-                conversation = conversation_service.get_conversation(
-                    conversation_id = conversation_id, user = request.user
-                )
-            except Conversation.DoesNotExist:
-                return Response(
-                                {'status': 'error', 'message': 'Conversation not found'},
-                                status=status.HTTP_404_NOT_FOUND,
-                            )
-            note = LearningNote.objects.filter(conversation_id=conversation_id).values_list('content', flat=True).first()
-            if not note:
-                return Response(
-                    {'status': 'error', 'message': 'No learning notes found for this conversation'},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            
-            user_msg, ai_msg = message_service.send_user_message_and_get_reply(
-                conversation = conversation, content = note, prompt = REVIEW_SYSTEM_PROMPT
+        try:
+            conversation = conversation_service.get_conversation(
+                conversation_id=conversation_id, user=request.user
             )
+        except Conversation.DoesNotExist:
             return Response(
-                        {
-                            'status': 'success',
-                            'data': {
-                                'user_message': MessageSerializer(user_msg).data,
-                                'ai_message': MessageSerializer(ai_msg).data,
-                            },
-                        },
-                        status=status.HTTP_201_CREATED,
-                    )
+                {'status': 'error', 'message': 'Conversation not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        note = (
+            LearningNote.objects.filter(conversation_id=conversation_id)
+            .values_list('content', flat=True)
+            .first()
+        )
+        if not note:
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'No learning notes found for this conversation',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user_msg, ai_msg = message_service.send_user_message_and_get_reply(
+            conversation=conversation, content=note, prompt=REVIEW_SYSTEM_PROMPT
+        )
+        return Response(
+            {
+                'status': 'success',
+                'data': {
+                    'user_message': MessageSerializer(user_msg).data,
+                    'ai_message': MessageSerializer(ai_msg).data,
+                },
+            },
+            status=status.HTTP_201_CREATED,
+        )

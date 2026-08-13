@@ -68,9 +68,7 @@ class MessageService:
         )
 
         # 2. API call to LLM to get AI reply
-        ai_reply_text = self._call_llm_api(
-            conversation=conversation, prompt = prompt
-        )
+        ai_reply_text = self._call_llm_api(conversation=conversation, prompt=prompt)
 
         ai_msg = self._message_model.objects.create(
             conversation=conversation, role='assistant', content=ai_reply_text
@@ -159,4 +157,3 @@ class MessageService:
         conversation.save(
             update_fields=['summary', 'summarized_until_message_id', 'updated_at']
         )
-        
