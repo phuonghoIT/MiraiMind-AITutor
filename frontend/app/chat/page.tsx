@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 
 interface Message {
@@ -17,6 +18,8 @@ interface Conversation {
 }
 
 export default function ChatPage() {
+  const router = useRouter();
+
   // ---- STATE ---- //
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -27,6 +30,7 @@ export default function ChatPage() {
 
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
@@ -37,6 +41,18 @@ export default function ChatPage() {
     username: string;
     email: string;
   } | null>(null);
+
+  // Ref for auto-scroll to bottom of message list
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // ---- AUTO SCROLL ---- //
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, sending]);
 
   // ---- HANDLERS ---- //
   const handleSendMessage = async () => {
@@ -71,10 +87,10 @@ export default function ChatPage() {
       }
 
       if (!currentConvId) return; // Safety check
-      const resData = await api.sendMessage(currentConvId, userText); // API call to send the message
-      const { user_message, ai_message } = resData; // Backend return { user_message, ai_message }
+      const resData = await api.sendMessage(currentConvId, userText);
+      const { user_message, ai_message } = resData;
 
-      // Update state messages from Backend
+      // Replace temp message with real one from backend, then append AI reply
       setMessages((prev) =>
         prev
           .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
@@ -82,39 +98,28 @@ export default function ChatPage() {
       );
     } catch (error) {
       console.error("Failed to send message:", error);
-      // Delete message if failed
+      // Remove optimistic message on failure
       setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
     } finally {
       setSending(false);
     }
   };
 
-  const handleNewConversation = async () => {
-    try {
-      setActiveConversationId(null);
-      setMessages([]);
-    } catch (error) {
-      console.error("Failed to create new conversation:", error);
-    } finally {
-      setLoading(false);
-    }
+  const handleNewConversation = () => {
+    setActiveConversationId(null);
+    setMessages([]);
   };
 
   const loadConversations = async () => {
     try {
       setLoading(true);
-
       const data = await api.getConversations();
-
       setConversations(data);
 
       if (data.length > 0) {
         const firstConversation = data[0];
-
         setActiveConversationId(firstConversation.id);
-
         const messagesData = await api.getMessages(firstConversation.id);
-
         setMessages(messagesData);
       }
     } catch (error) {
@@ -125,12 +130,11 @@ export default function ChatPage() {
   };
 
   const handleOpenConversation = async (conversationId: number) => {
+    if (conversationId === activeConversationId) return; // Already open
     try {
       setActiveConversationId(conversationId);
       setLoading(true);
-
       const data = await api.getMessages(conversationId);
-
       setMessages(data);
     } catch (error) {
       console.error("Failed to load messages:", error);
@@ -139,9 +143,35 @@ export default function ChatPage() {
     }
   };
 
+  const handleDeleteConversation = async (
+    e: React.MouseEvent,
+    conversationId: number
+  ) => {
+    // Stop the click from bubbling up and triggering handleOpenConversation
+    e.stopPropagation();
+    if (deletingId === conversationId) return;
+
+    setDeletingId(conversationId);
+    try {
+      await api.deleteConversation(conversationId);
+
+      // Remove from local list
+      setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+
+      // If we deleted the active conversation, reset to empty state
+      if (activeConversationId === conversationId) {
+        setActiveConversationId(null);
+        setMessages([]);
+      }
+    } catch (error) {
+      console.error("Failed to delete conversation:", error);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const handleOpenLearningNote = () => {
-    // Logic to open the Learning Note page or modal
-    console.log("Opening Learning Note...");
+    router.push("/notes");
   };
 
   const handleSaveQuickNote = () => {
@@ -150,7 +180,7 @@ export default function ChatPage() {
       title: noteTitle,
       content: noteContent,
     });
-    // TODO: call API to save the note to backend or local storage
+    // TODO: call API to save the note to backend
     setIsNoteOpen(false);
     setNoteTitle("");
     setNoteContent("");
@@ -235,6 +265,7 @@ export default function ChatPage() {
 
           {conversations.map((conv) => {
             const isActive = conv.id === activeConversationId;
+            const isDeleting = deletingId === conv.id;
             return (
               <button
                 key={conv.id}
@@ -245,7 +276,7 @@ export default function ChatPage() {
                     : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
                 }`}
               >
-                <div className="flex items-center gap-2.5 truncate">
+                <div className="flex items-center gap-2.5 truncate flex-1 min-w-0">
                   <svg
                     className={`w-4 h-4 shrink-0 ${
                       isActive
@@ -265,15 +296,73 @@ export default function ChatPage() {
                   </svg>
                   <span className="truncate">{conv.title}</span>
                 </div>
+
+                {/* Delete button — visible on hover or when deleting */}
+                <span
+                  onClick={(e) => handleDeleteConversation(e, conv.id)}
+                  title="Delete conversation"
+                  className={`ml-1 shrink-0 p-1 rounded-md transition-all duration-150 cursor-pointer ${
+                    isDeleting
+                      ? "text-rose-400 opacity-100"
+                      : "text-slate-300 opacity-0 group-hover:opacity-100 hover:text-rose-500 hover:bg-rose-50"
+                  }`}
+                >
+                  {isDeleting ? (
+                    /* Spinner when deleting */
+                    <svg
+                      className="w-3.5 h-3.5 animate-spin"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                      />
+                    </svg>
+                  ) : (
+                    /* Trash icon */
+                    <svg
+                      className="w-3.5 h-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
+                      />
+                    </svg>
+                  )}
+                </span>
               </button>
             );
           })}
+
+          {/* Empty state */}
+          {!loading && conversations.length === 0 && (
+            <p className="px-3 py-4 text-xs text-slate-400 text-center">
+              No conversations yet.
+              <br />
+              Start a new one above!
+            </p>
+          )}
         </div>
 
         {/* User Info / Footer Sidebar */}
         <div className="p-3 border-t border-sky-100 bg-slate-50/50 flex items-center justify-between">
           <div className="flex items-center gap-3 overflow-hidden">
-            {/* Avatar lấy chữ cái đầu của Username */}
+            {/* Avatar — first 2 chars of username */}
             <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase">
               {currentUser?.username ? currentUser.username.slice(0, 2) : "US"}
             </div>
@@ -287,7 +376,7 @@ export default function ChatPage() {
             </div>
           </div>
 
-          {/* Nút Đăng xuất */}
+          {/* Logout button */}
           <button
             onClick={() => api.logout()}
             title="Logout"
@@ -312,8 +401,49 @@ export default function ChatPage() {
 
       {/* ================= CHAT AREA ================= */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100">
-        {/* Chat conversation */}
+        {/* Message list */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-sky-50/50 to-slate-50">
+          {/* Loading skeleton */}
+          {loading && (
+            <div className="flex flex-col gap-4 animate-pulse">
+              <div className="flex justify-end">
+                <div className="h-9 w-40 bg-sky-200/60 rounded-2xl rounded-br-sm" />
+              </div>
+              <div className="flex justify-start">
+                <div className="h-16 w-64 bg-slate-200/60 rounded-2xl rounded-bl-sm" />
+              </div>
+            </div>
+          )}
+
+          {/* Welcome screen when no messages */}
+          {!loading && messages.length === 0 && (
+            <div className="flex flex-col items-center justify-center h-full gap-3 pb-20 text-center select-none">
+              <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center">
+                <svg
+                  className="w-7 h-7 text-sky-500"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.85 5.258 5.258 0 001.047-3.078C4.388 15.64 3 13.91 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
+                  />
+                </svg>
+              </div>
+              <p className="text-slate-700 font-semibold text-base">
+                Ask a programming question
+              </p>
+              <p className="text-slate-400 text-sm max-w-xs">
+                I won&apos;t give you the answer directly — I&apos;ll guide you
+                to find it yourself.
+              </p>
+            </div>
+          )}
+
+          {/* Messages */}
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -322,7 +452,7 @@ export default function ChatPage() {
               }`}
             >
               <div
-                className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                   msg.role === "user"
                     ? "bg-sky-500 text-white rounded-br-xs shadow-md shadow-sky-500/10"
                     : "bg-white border border-sky-100/80 text-slate-700 rounded-bl-xs shadow-sm"
@@ -332,6 +462,33 @@ export default function ChatPage() {
               </div>
             </div>
           ))}
+
+          {/* ---- TYPING INDICATOR ---- */}
+          {sending && (
+            <div className="flex items-start">
+              <div className="bg-white border border-sky-100/80 text-slate-400 rounded-2xl rounded-bl-xs shadow-sm px-4 py-3 flex items-center gap-1.5">
+                <span className="text-xs text-slate-400 mr-1">
+                  AI is thinking
+                </span>
+                {/* Three bouncing dots */}
+                <span
+                  className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce"
+                  style={{ animationDelay: "0ms" }}
+                />
+                <span
+                  className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce"
+                  style={{ animationDelay: "150ms" }}
+                />
+                <span
+                  className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce"
+                  style={{ animationDelay: "300ms" }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Invisible anchor div for auto-scroll */}
+          <div ref={messagesEndRef} />
         </div>
 
         {/* Chatbox */}
@@ -340,7 +497,7 @@ export default function ChatPage() {
             <input
               type="text"
               value={inputValue}
-              disabled={sending}
+              disabled={sending || loading}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) =>
                 e.key === "Enter" && !sending && handleSendMessage()
@@ -350,8 +507,8 @@ export default function ChatPage() {
             />
             <button
               onClick={handleSendMessage}
-              disabled={sending}
-              className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer"
+              disabled={sending || loading}
+              className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {sending ? "Sending..." : "Send"}
             </button>
@@ -382,14 +539,15 @@ export default function ChatPage() {
           </div>
         </div>
       </div>
-      {/* ================= QUICK NOTE PANEL (Slide-in bên phải) ================= */}
+
+      {/* ================= QUICK NOTE PANEL ================= */}
       <div
         className={`h-full border-l border-sky-100 bg-white shadow-xl z-20 flex flex-col transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
           isNoteOpen ? "w-80 sm:w-96 opacity-100" : "w-0 opacity-0 border-l-0"
         }`}
       >
         <div className="w-80 sm:w-96 flex flex-col h-full">
-          {/* Header Popup Note */}
+          {/* Header */}
           <div className="p-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/50">
             <div className="flex items-center gap-2 text-sky-700 font-semibold text-sm">
               <svg
@@ -426,9 +584,8 @@ export default function ChatPage() {
             </button>
           </div>
 
-          {/* Note Body (Lấy cảm hứng từ iPhone Notes) */}
+          {/* Note Body */}
           <div className="flex-1 p-5 flex flex-col gap-3 overflow-y-auto bg-slate-50/30">
-            {/* Note Title */}
             <input
               type="text"
               value={noteTitle}
@@ -436,8 +593,6 @@ export default function ChatPage() {
               placeholder="Title"
               className="w-full bg-transparent text-slate-800 font-bold text-lg focus:outline-none placeholder-slate-400 border-b border-sky-100 pb-2"
             />
-
-            {/* Note Content */}
             <textarea
               value={noteContent}
               onChange={(e) => setNoteContent(e.target.value)}
@@ -446,7 +601,7 @@ export default function ChatPage() {
             />
           </div>
 
-          {/* Footer Actions */}
+          {/* Footer */}
           <div className="p-4 border-t border-sky-100 bg-white flex justify-between items-center">
             <span className="text-[11px] text-slate-400">
               Auto-saves locally
