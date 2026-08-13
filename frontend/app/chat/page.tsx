@@ -107,13 +107,19 @@ export default function ChatPage() {
   };
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> ae1e70aca3efb13c6eb467e2ee51d0a150a2f1b1
   const handleNewConversation = () => {
     setActiveConversationId(null);
     setMessages([]);
   };
 
+<<<<<<< HEAD
 >>>>>>> main
+=======
+>>>>>>> ae1e70aca3efb13c6eb467e2ee51d0a150a2f1b1
   const loadConversations = async () => {
     try {
       setLoading(true);
@@ -134,7 +140,10 @@ export default function ChatPage() {
   };
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> ae1e70aca3efb13c6eb467e2ee51d0a150a2f1b1
   const handleOpenConversation = async (conversationId: number) => {
     if (conversationId === activeConversationId) return; // Already open
     try {
@@ -180,7 +189,10 @@ export default function ChatPage() {
     router.push("/notes");
   };
 
+<<<<<<< HEAD
 >>>>>>> main
+=======
+>>>>>>> ae1e70aca3efb13c6eb467e2ee51d0a150a2f1b1
   const handleSaveQuickNote = () => {
     if (!noteTitle.trim() && !noteContent.trim()) return;
     console.log("Quick Note Saved:", {
@@ -203,11 +215,14 @@ export default function ChatPage() {
     <div className="flex h-screen w-full bg-slate-50 text-slate-800 overflow-hidden font-sans">
       {/* ================= SIDEBAR ================= */}
 <<<<<<< HEAD
+<<<<<<< HEAD
       <SideBar
         conversations={conversations}
         activeConversationId={activeConversationId}
       />
 =======
+=======
+>>>>>>> ae1e70aca3efb13c6eb467e2ee51d0a150a2f1b1
       <aside className="w-60 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
         {/* Header Sidebar / Logo */}
         <div className="p-4 border-b border-sky-100 flex items-center justify-between">
@@ -402,7 +417,10 @@ export default function ChatPage() {
           </button>
         </div>
       </aside>
+<<<<<<< HEAD
 >>>>>>> main
+=======
+>>>>>>> ae1e70aca3efb13c6eb467e2ee51d0a150a2f1b1
 
       {/* ================= CHAT AREA ================= */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100">
