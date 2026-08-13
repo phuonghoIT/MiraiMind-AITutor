@@ -3,7 +3,7 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 from groq import Groq
 
-MODEL_NAME = 'llama-3.3-70b-versatile'
+from config.constants import LLM_MODEL_NAME
 
 
 class LLMClient:
@@ -24,4 +24,4 @@ def get_llm_client() -> LLMClient:
     api_key = os.getenv('GROQ_API_KEY')
     if not api_key:
         raise ImproperlyConfigured('GROQ_API_KEY environment variable is not set.')
-    return LLMClient(api_key=api_key, model=MODEL_NAME)
+    return LLMClient(api_key=api_key, model=LLM_MODEL_NAME)
