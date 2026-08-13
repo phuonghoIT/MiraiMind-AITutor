@@ -102,7 +102,10 @@ const authFetch = async (
 ): Promise<Response> => {
   const res = await fetch(url, {
     ...options,
-    headers: { ...getHeaders(), ...(options.headers as Record<string, string>) },
+    headers: {
+      ...getHeaders(),
+      ...(options.headers as Record<string, string>),
+    },
   });
 
   if (res.status !== 401) return res;
@@ -164,13 +167,13 @@ export const api = {
     });
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
-      throw new Error(
-        errorData.message || `Server error: ${res.status}`
-      );
+      throw new Error(errorData.message || `Server error: ${res.status}`);
     }
     const result = await res.json();
     if (result.status === "success") return result.data;
-    throw new Error(JSON.stringify(result.errors || "Error creating conversation"));
+    throw new Error(
+      JSON.stringify(result.errors || "Error creating conversation")
+    );
   },
 
   getConversations: async () => {
@@ -188,7 +191,9 @@ export const api = {
     // 204 No Content — success with no body
     if (res.status === 204) return;
     const result = await res.json().catch(() => ({}));
-    throw new Error(result.message || `Error deleting conversation: ${res.status}`);
+    throw new Error(
+      result.message || `Error deleting conversation: ${res.status}`
+    );
   },
 
   // ---- Messages ----

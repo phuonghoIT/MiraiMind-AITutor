@@ -502,9 +502,7 @@ export default function ChatPage() {
               onKeyDown={(e) =>
                 e.key === "Enter" && !sending && handleSendMessage()
               }
-              placeholder={
-                sending ? "AI is responding..." : "Your question..."
-              }
+              placeholder={sending ? "AI is responding..." : "Your question..."}
               className="flex-1 bg-slate-50 border border-sky-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 transition-all duration-200"
             />
             <button
