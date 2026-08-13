@@ -205,10 +205,6 @@ export default function ChatPage() {
   return (
     <div className="flex h-screen w-full bg-slate-50 text-slate-800 overflow-hidden font-sans">
       {/* ================= SIDEBAR ================= */}
-      <SideBar
-        conversations={conversations}
-        activeConversationId={activeConversationId}
-      />
       <aside className="w-60 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
         {/* Header Sidebar / Logo */}
         <div className="p-4 border-b border-sky-100 flex items-center justify-between">
