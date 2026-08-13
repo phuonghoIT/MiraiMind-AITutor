@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import SideBar from "@/app/_components/SideBar";
 
 interface Message {
   id: number;
