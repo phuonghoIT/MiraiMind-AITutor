@@ -13,9 +13,6 @@ RECENT_MESSAGE_LIMIT = 10
 SUMMARY_BATCH_SIZE = 10
 
 
-
-
-
 class ConversationService:
     def __init__(self):
         self._conversation_model = Conversation
@@ -62,7 +59,7 @@ class MessageService:
         self._message_model = Message
         self.llm_client = get_llm_client()
 
-    def send_user_message_and_get_reply(self, *, conversation, content, prompt2):
+    def send_user_message_and_get_reply(self, *, conversation, content, prompt):
         """save user message, call LLM API, save AI reply, and return both messages."""
 
         # 1. save user message
@@ -72,7 +69,7 @@ class MessageService:
 
         # 2. API call to LLM to get AI reply
         ai_reply_text = self._call_llm_api(
-            conversation=conversation, prompt = prompt2
+            conversation=conversation, prompt = prompt
         )
 
         ai_msg = self._message_model.objects.create(
