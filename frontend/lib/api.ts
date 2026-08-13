@@ -1,26 +1,137 @@
 const API_BASE_URL = "http://127.0.0.1:8000/api/chat";
+const AUTH_BASE_URL = "http://127.0.0.1:8000/api/auth";
 
-const getHeaders = () => {
-  if (typeof window === "undefined") {
-    return {
-      "Content-Type": "application/json",
-    };
+// ---- Token helpers ----
+
+const getToken = (key: string): string | null => {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(key) || sessionStorage.getItem(key);
+};
+
+const setToken = (key: string, value: string) => {
+  // Store in the same storage where the original token lives
+  if (localStorage.getItem(key) !== null) {
+    localStorage.setItem(key, value);
+  } else if (sessionStorage.getItem(key) !== null) {
+    sessionStorage.setItem(key, value);
+  } else {
+    // Default to localStorage
+    localStorage.setItem(key, value);
   }
+};
 
-  const token =
-    localStorage.getItem("access_token") ||
-    sessionStorage.getItem("access_token");
-
+const getHeaders = (): Record<string, string> => {
+  if (typeof window === "undefined") {
+    return { "Content-Type": "application/json" };
+  }
+  const token = getToken("access_token");
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 };
 
+// ---- Token Refresh Logic ----
+
+let isRefreshing = false;
+// Queue of resolve callbacks waiting for the refresh to finish
+let refreshQueue: Array<(success: boolean) => void> = [];
+
+const processQueue = (success: boolean) => {
+  refreshQueue.forEach((resolve) => resolve(success));
+  refreshQueue = [];
+};
+
+/**
+ * Attempts to refresh the access token using the stored refresh token.
+ * Uses a queue to prevent multiple simultaneous refresh requests.
+ * Returns true if successful, false otherwise.
+ */
+const refreshAccessToken = async (): Promise<boolean> => {
+  // If a refresh is already in progress, wait for it to complete
+  if (isRefreshing) {
+    return new Promise((resolve) => {
+      refreshQueue.push(resolve);
+    });
+  }
+
+  const refreshToken = getToken("refresh_token");
+  if (!refreshToken) return false;
+
+  isRefreshing = true;
+
+  try {
+    const res = await fetch(`${AUTH_BASE_URL}/token/refresh/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: refreshToken }),
+    });
+
+    if (!res.ok) {
+      processQueue(false);
+      return false;
+    }
+
+    const data = await res.json();
+    const newAccessToken = data.access;
+
+    if (!newAccessToken) {
+      processQueue(false);
+      return false;
+    }
+
+    setToken("access_token", newAccessToken);
+    processQueue(true);
+    return true;
+  } catch {
+    processQueue(false);
+    return false;
+  } finally {
+    isRefreshing = false;
+  }
+};
+
+/**
+ * Authenticated fetch wrapper.
+ * On a 401 response: attempts to refresh the access token, then retries once.
+ * If refresh also fails: calls api.logout() to clear state and redirect to /login.
+ */
+const authFetch = async (
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> => {
+  const res = await fetch(url, {
+    ...options,
+    headers: { ...getHeaders(), ...(options.headers as Record<string, string>) },
+  });
+
+  if (res.status !== 401) return res;
+
+  // 401 received — try refreshing
+  const refreshed = await refreshAccessToken();
+
+  if (refreshed) {
+    // Retry original request with the new token
+    return fetch(url, {
+      ...options,
+      headers: {
+        ...getHeaders(),
+        ...(options.headers as Record<string, string>),
+      },
+    });
+  }
+
+  // Refresh failed — force logout
+  api.logout();
+  return res;
+};
+
+// ---- Public API ----
+
 export const api = {
-  // ---- Auth API ----
+  // ---- Auth ----
   login: async (credentials: { username: string; password: string }) => {
-    const res = await fetch(`${API_BASE_URL}/auth/login/`, {
+    const res = await fetch(`${AUTH_BASE_URL}/login/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(credentials),
@@ -32,106 +143,77 @@ export const api = {
       localStorage.setItem("user", JSON.stringify(result.data.user));
       return result.data;
     }
-    throw new Error(result.message || "Loggin failed");
+    throw new Error(result.message || "Login failed");
   },
 
   logout: () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
-
     sessionStorage.removeItem("access_token");
     sessionStorage.removeItem("refresh_token");
     sessionStorage.removeItem("user");
-
     window.location.href = "/login";
   },
 
-  // ---- Chat API ----
+  // ---- Conversations ----
   createConversation: async (title: string = "New Conversation") => {
-    try {
-      const res = await fetch(`${API_BASE_URL}/conversations/`, {
-        method: "POST",
-        headers: getHeaders(),
-        body: JSON.stringify({ title }),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        console.error("Server error:", res.status, errorData);
-        throw new Error(`Server error: ${res.status}`);
-      }
-
-      const result = await res.json();
-
-      if (res.ok && result.status === "success") {
-        return result.data;
-      } else {
-        throw new Error(
-          JSON.stringify(result.errors || "Error creating conversation")
-        );
-      }
-    } catch (error) {
-      console.error("Fetch Error Details:", error);
-      throw error;
+    const res = await authFetch(`${API_BASE_URL}/conversations/`, {
+      method: "POST",
+      body: JSON.stringify({ title }),
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || `Server error: ${res.status}`
+      );
     }
+    const result = await res.json();
+    if (result.status === "success") return result.data;
+    throw new Error(JSON.stringify(result.errors || "Error creating conversation"));
   },
 
   getConversations: async () => {
-    const res = await fetch(`${API_BASE_URL}/conversations/`, {
-      method: "GET",
-      headers: getHeaders(),
-    });
+    const res = await authFetch(`${API_BASE_URL}/conversations/`);
     const result = await res.json();
     if (res.ok && result.status === "success") return result.data;
-    throw new Error(result.message || "Error fetching history");
+    throw new Error(result.message || "Error fetching conversations");
   },
 
-  getMessages: async (conversationId: number) => {
-    const res = await fetch(
-      `${API_BASE_URL}/conversations/${conversationId}/messages/`,
-      {
-        method: "GET",
-        headers: getHeaders(),
-      }
+  deleteConversation: async (conversationId: number) => {
+    const res = await authFetch(
+      `${API_BASE_URL}/conversations/${conversationId}/`,
+      { method: "DELETE" }
     );
+    // 204 No Content — success with no body
+    if (res.status === 204) return;
+    const result = await res.json().catch(() => ({}));
+    throw new Error(result.message || `Error deleting conversation: ${res.status}`);
+  },
 
+  // ---- Messages ----
+  getMessages: async (conversationId: number) => {
+    const res = await authFetch(
+      `${API_BASE_URL}/conversations/${conversationId}/messages/`
+    );
     const result = await res.json();
-
-    if (res.ok && result.status === "success") {
-      return result.data;
-    }
-
+    if (res.ok && result.status === "success") return result.data;
     throw new Error(result.message || "Error fetching messages");
   },
 
   sendMessage: async (conversationId: number, content: string) => {
     const url = `${API_BASE_URL}/conversations/${conversationId}/messages/`;
-
-    console.log("REQUEST URL:", url);
-
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method: "POST",
-      headers: getHeaders(),
       body: JSON.stringify({ content }),
     });
-
-    console.log("STATUS:", res.status);
-    console.log("CONTENT TYPE:", res.headers.get("content-type"));
-
     if (!res.ok) {
       const errorText = await res.text();
-
       console.error("SERVER RESPONSE:", errorText);
-
       throw new Error(`Server error: ${res.status}`);
     }
     const result = await res.json();
-
-    if (res.ok && result.status === "success") {
-      return result.data;
-    }
-
+    if (result.status === "success") return result.data;
     throw new Error(result.message || result.errors || "Error sending message");
   },
 };
