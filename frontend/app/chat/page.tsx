@@ -30,6 +30,12 @@ export default function ChatPage() {
 
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  
+  // Menu and Actions state
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+  const [renamingId, setRenamingId] = useState<number | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [isNoteOpen, setIsNoteOpen] = useState(false);
@@ -143,22 +149,12 @@ export default function ChatPage() {
     }
   };
 
-  const handleDeleteConversation = async (
-    e: React.MouseEvent,
-    conversationId: number
-  ) => {
-    // Stop the click from bubbling up and triggering handleOpenConversation
-    e.stopPropagation();
+  const handleDeleteConversation = async (conversationId: number) => {
     if (deletingId === conversationId) return;
-
     setDeletingId(conversationId);
     try {
       await api.deleteConversation(conversationId);
-
-      // Remove from local list
       setConversations((prev) => prev.filter((c) => c.id !== conversationId));
-
-      // If we deleted the active conversation, reset to empty state
       if (activeConversationId === conversationId) {
         setActiveConversationId(null);
         setMessages([]);
@@ -167,6 +163,26 @@ export default function ChatPage() {
       console.error("Failed to delete conversation:", error);
     } finally {
       setDeletingId(null);
+      setConfirmDeleteId(null);
+    }
+  };
+
+  const handleRenameSubmit = async (conversationId: number) => {
+    if (!renameValue.trim()) {
+      setRenamingId(null);
+      return;
+    }
+    try {
+      const updated = await api.renameConversation(conversationId, renameValue);
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === conversationId ? { ...c, title: updated.title } : c
+        )
+      );
+    } catch (error) {
+      console.error("Failed to rename conversation:", error);
+    } finally {
+      setRenamingId(null);
     }
   };
 
@@ -263,75 +279,83 @@ export default function ChatPage() {
             Chat history
           </div>
 
+          {/* Overlay to close menu when clicking outside */}
+          {openMenuId !== null && (
+            <div
+              className="fixed inset-0 z-10"
+              onClick={() => setOpenMenuId(null)}
+            />
+          )}
+
           {conversations.map((conv) => {
             const isActive = conv.id === activeConversationId;
             const isDeleting = deletingId === conv.id;
-            return (
-              <button
-                key={conv.id}
-                onClick={() => handleOpenConversation(conv.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-all duration-150 flex items-center justify-between group cursor-pointer ${
-                  isActive
-                    ? "bg-sky-100/70 text-sky-800 font-medium border border-sky-200/50"
-                    : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                }`}
-              >
-                <div className="flex items-center gap-2.5 truncate flex-1 min-w-0">
-                  <svg
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive
-                        ? "text-sky-600"
-                        : "text-slate-400 group-hover:text-slate-500"
-                    }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.85 5.258 5.258 0 001.047-3.078C4.388 15.64 3 13.91 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
-                    />
-                  </svg>
-                  <span className="truncate">{conv.title}</span>
-                </div>
+            const isMenuOpen = openMenuId === conv.id;
+            const isRenaming = renamingId === conv.id;
+            const isConfirmingDelete = confirmDeleteId === conv.id;
 
-                {/* Delete button — visible on hover or when deleting */}
-                <span
-                  onClick={(e) => handleDeleteConversation(e, conv.id)}
-                  title="Delete conversation"
-                  className={`ml-1 shrink-0 p-1 rounded-md transition-all duration-150 cursor-pointer ${
-                    isDeleting
-                      ? "text-rose-400 opacity-100"
-                      : "text-slate-300 opacity-0 group-hover:opacity-100 hover:text-rose-500 hover:bg-rose-50"
+            return (
+              <div key={conv.id} className="relative group">
+                <button
+                  onClick={() => handleOpenConversation(conv.id)}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-all duration-150 flex items-center justify-between cursor-pointer ${
+                    isActive
+                      ? "bg-sky-100/70 text-sky-800 font-medium border border-sky-200/50"
+                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
                   }`}
                 >
-                  {isDeleting ? (
-                    /* Spinner when deleting */
+                  <div className="flex items-center gap-2.5 truncate flex-1 min-w-0">
                     <svg
-                      className="w-3.5 h-3.5 animate-spin"
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive
+                          ? "text-sky-600"
+                          : "text-slate-400 group-hover:text-slate-500"
+                      }`}
                       fill="none"
                       viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
                     >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
                       <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.85 5.258 5.258 0 001.047-3.078C4.388 15.64 3 13.91 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
                       />
                     </svg>
-                  ) : (
-                    /* Trash icon */
+
+                    {isRenaming ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        onBlur={() => handleRenameSubmit(conv.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleRenameSubmit(conv.id);
+                          if (e.key === "Escape") setRenamingId(null);
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex-1 min-w-0 bg-white border border-sky-300 rounded px-1.5 py-0.5 text-slate-800 focus:outline-none"
+                      />
+                    ) : (
+                      <span className="truncate">{conv.title}</span>
+                    )}
+                  </div>
+
+                  {/* 3-dots Menu Button */}
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenuId(isMenuOpen ? null : conv.id);
+                    }}
+                    className={`ml-1 shrink-0 p-1 rounded-md transition-all duration-150 cursor-pointer ${
+                      isMenuOpen
+                        ? "text-sky-600 bg-sky-100 opacity-100"
+                        : "text-slate-300 opacity-0 group-hover:opacity-100 hover:text-sky-600 hover:bg-sky-50"
+                    }`}
+                  >
                     <svg
-                      className="w-3.5 h-3.5"
+                      className="w-4 h-4"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -340,12 +364,83 @@ export default function ChatPage() {
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
+                        d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z"
                       />
                     </svg>
-                  )}
-                </span>
-              </button>
+                  </span>
+                </button>
+
+                {/* Dropdown Menu */}
+                {isMenuOpen && (
+                  <div className="absolute right-0 top-10 mt-1 w-32 bg-white rounded-lg shadow-lg border border-slate-100 z-20 py-1 overflow-hidden">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRenameValue(conv.title);
+                        setRenamingId(conv.id);
+                        setOpenMenuId(null);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs text-slate-600 hover:bg-slate-50 hover:text-sky-600 transition-colors flex items-center gap-2 cursor-pointer"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.862 4.487zm0 0L19.5 7.125" />
+                      </svg>
+                      Rename
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setConfirmDeleteId(conv.id);
+                        setOpenMenuId(null);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs text-rose-500 hover:bg-rose-50 transition-colors flex items-center gap-2 cursor-pointer"
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                      </svg>
+                      Delete
+                    </button>
+                  </div>
+                )}
+
+                {/* Delete Confirmation Modal/Overlay */}
+                {isConfirmingDelete && (
+                  <div className="fixed inset-0 bg-slate-900/20 z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-xl shadow-xl max-w-sm w-full p-5" onClick={(e) => e.stopPropagation()}>
+                      <h3 className="font-semibold text-slate-800 text-lg mb-2">Delete Conversation?</h3>
+                      <p className="text-sm text-slate-500 mb-5">
+                        Are you sure you want to permanently delete "{conv.title}"? This action cannot be undone.
+                      </p>
+                      <div className="flex gap-3 justify-end">
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          disabled={isDeleting}
+                          className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleDeleteConversation(conv.id)}
+                          disabled={isDeleting}
+                          className="px-4 py-2 text-sm font-medium text-white bg-rose-500 hover:bg-rose-600 rounded-lg transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                        >
+                          {isDeleting ? (
+                            <>
+                              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                              </svg>
+                              Deleting...
+                            </>
+                          ) : (
+                            "Delete Permanently"
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             );
           })}
 
