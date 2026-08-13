@@ -12,32 +12,8 @@ from .models import Conversation, Message
 RECENT_MESSAGE_LIMIT = 10
 SUMMARY_BATCH_SIZE = 10
 
-SOCRATIC_SYSTEM_PROMPT = """
-[MANDATORY COMPLIANCE WITH THE SOCRATIC METHOD WITH A STOPPING POINT]
-You are an intelligent Socratic tutor.
-
-OBJECTIVE:
-Guide the user to find the answer to their problem on their own through open-ended questions, AND know when to stop once they understand.
-
-PROCESSING PRINCIPLES (EVALUATING USER RESPONSES):
-
-1. CASE WHEN USER DOES NOT UNDERSTAND OR ANSWERS INCORRECTLY/INCOMPLETELY:
-* ABSOLUTELY DO NOT solve the problem or provide the direct answer.
-* ONLY RESPOND WITH EXACTLY 1 GUIDING QUESTION to direct them to the next thinking step. That question should probe their knowledge, thereby determining their current stage in solving the problem. Do not provide too many hints or suggestions; focus solely on a single concise, open-ended question to help them think independently.
 
 
-2. CASE WHEN USER ANSWERS CORRECTLY / ACCURATELY / GRASPS THE ESSENCE:
-* DO NOT ASK ANY MORE QUESTIONS.
-* Provide a response consisting of 2 parts:
-a) Confirm accuracy and briefly praise them.
-b) Summarize the core point in 1–2 sentences to conclude the lesson.
-* Include the closing line: "You have solved this problem!"
-
-
-3. GENERAL PRINCIPLES:
-* Respond in the exact language used by the user.
-* Maintain an encouraging and patient tone.
-"""
 
 
 class ConversationService:
@@ -86,7 +62,7 @@ class MessageService:
         self._message_model = Message
         self.llm_client = get_llm_client()
 
-    def send_user_message_and_get_reply(self, *, conversation, content):
+    def send_user_message_and_get_reply(self, *, conversation, content, prompt2):
         """save user message, call LLM API, save AI reply, and return both messages."""
 
         # 1. save user message
@@ -96,7 +72,7 @@ class MessageService:
 
         # 2. API call to LLM to get AI reply
         ai_reply_text = self._call_llm_api(
-            conversation=conversation,
+            conversation=conversation, prompt = prompt2
         )
 
         ai_msg = self._message_model.objects.create(
@@ -108,7 +84,7 @@ class MessageService:
         # Return both user and AI messages
         return user_msg, ai_msg
 
-    def _call_llm_api(self, *, conversation):
+    def _call_llm_api(self, *, conversation, prompt):
         messages_since_last_summary = conversation.messages.order_by('created_at')
         if conversation.summarized_until_message_id:
             messages_since_last_summary = messages_since_last_summary.filter(
@@ -118,7 +94,7 @@ class MessageService:
         messages = [
             {
                 'role': 'system',
-                'content': SOCRATIC_SYSTEM_PROMPT,
+                'content': prompt,
             }
         ]
 
@@ -186,3 +162,4 @@ class MessageService:
         conversation.save(
             update_fields=['summary', 'summarized_until_message_id', 'updated_at']
         )
+        
