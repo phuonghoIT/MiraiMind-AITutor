@@ -2,10 +2,9 @@ from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from core.embeddings import get_passage_embedding
-
 from .models import LearningNote
 from .serializers import LearningNoteSerializer
+from .services import embedd_to_serializer
 
 
 class LearningNoteViewSet(viewsets.ModelViewSet):
@@ -21,16 +20,10 @@ class LearningNoteViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        title = serializer.validated_data.get('title')
-        content = serializer.validated_data.get('content')
+        is_embedded, response = embedd_to_serializer(serializer)
+        if not is_embedded:
+            return response
 
-        if not (title and content):
-            return Response({'error': 'Title and content are required.'}, status=400)
-
-        # Generate embedding for the content
-        embedding = get_passage_embedding(title, content)
-
-        serializer.save(embedding=embedding)
         return Response(serializer.data, status=201)
 
     def update(self, request, *args, **kwargs):
@@ -39,14 +32,8 @@ class LearningNoteViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
 
-        title = serializer.validated_data.get('title', instance.title)
-        content = serializer.validated_data.get('content', instance.content)
+        is_embedded, response = embedd_to_serializer(serializer)
+        if not is_embedded:
+            return response
 
-        if not (title and content):
-            return Response({'error': 'Title and content are required.'}, status=400)
-
-        # Generate embedding for the updated content
-        embedding = get_passage_embedding(title, content)
-
-        serializer.save(embedding=embedding)
         return Response(serializer.data, status=200)
