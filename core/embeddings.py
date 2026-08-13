@@ -1,6 +1,8 @@
 from sentence_transformers import SentenceTransformer
 
-model = SentenceTransformer()
+from config.constants import EMBEDDING_MODEL_NAME
+
+model = SentenceTransformer(EMBEDDING_MODEL_NAME)
 
 
 def get_query_embedding(text: str):
