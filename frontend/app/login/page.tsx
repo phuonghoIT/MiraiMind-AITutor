@@ -50,9 +50,14 @@ export default function LoginPage() {
         }
 
         if (data.errors) {
-          const firstErrorKey = Object.keys(data.errors)[0];
-          const errorVal = data.errors[firstErrorKey];
-          const errorStr = Array.isArray(errorVal) ? errorVal[0] : errorVal;
+          const keys = Object.keys(data.errors as Record<string, unknown>);
+          const firstErrorKey = keys[0] as string;
+          const errorVal = (data.errors as Record<string, unknown>)[
+            firstErrorKey
+          ];
+          const errorStr = Array.isArray(errorVal)
+            ? String(errorVal[0])
+            : String(errorVal);
 
           if (
             firstErrorKey === "detail" ||
