@@ -161,6 +161,7 @@ SPECTACULAR_SETTINGS = {
     'TITLE': 'Learning Support API',
     'DESCRIPTION': 'API for Programming Learning Support Applications',
     'VERSION': '1.0.0',
+    'COMPONENT_SPLIT_REQUEST': True,
 }
 # Auth
 
