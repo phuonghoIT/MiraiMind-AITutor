@@ -1,26 +1,32 @@
 from rest_framework import serializers
-from .models import Conversation  # Import model Conversation 
+from .models import Conversation, Message  # Import model Conversation
+
 
 class ConversationSerializer(serializers.ModelSerializer):
     # (required=False) & null == title can be blank and not required from FE, if not provided, default value will be used
     title = serializers.CharField(
-        required=False, 
-        allow_blank=True, 
-        allow_null=True,
-        default="Cuộc hội thoại mới"  
+        required=False, allow_blank=True, allow_null=True, default='New Conversation'
     )
 
     class Meta:
         model = Conversation
-        # Backend send to FE only these fields, FE cannot send other fields to backend
+        # field is 2 ways: IN and OUT, FE can send to backend and backend can send to FE
         fields = ['id', 'title', 'created_at']
-        
-        # 'id' và 'created_at' FE can not send to backend, they are read-only fields
+
+        # Ban IN (FE->BE)
         read_only_fields = ['id', 'created_at']
 
-    
     def validate_title(self, value):
-        
+
         if not value or not value.strip():
-            return "Cuộc hội thoại mới" 
+            return 'New Conversation'
         return value
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    content = serializers.CharField(required=True, allow_blank=False)
+
+    class Meta:
+        model = Message
+        fields = ['id', 'conversation', 'role', 'content', 'created_at']
+        read_only_fields = ['id', 'conversation', 'role', 'created_at']

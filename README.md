@@ -1,1 +1,76 @@
 # MiraiMind
+
+## Installation
+
+### DB
+
+```bash
+# Start the database
+docker-compose up -d
+```
+
+### Backend
+
+```bash
+# Install dependencies
+pip install -r requirements.txt -r requirements-dev.txt
+# Run migrations
+python manage.py migrate
+# Create a superuser
+python manage.py createsuperuser
+# Start the backend server
+python manage.py runserver
+```
+
+### Frontend
+
+```bash
+cd frontend
+# Install dependencies
+npm install
+# Start the frontend server
+npm run dev
+```
+
+### VS Code extensions for formatting
+
+If you use VS Code, install the following extensions for formatting and linting support:
+
+- [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+- [Ruff](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff)
+
+These recommendations are also listed in [.vscode/extensions.json](.vscode/extensions.json).
+
+### Formatting in CI
+
+Formatting is also applied automatically in GitHub Actions for both Python and frontend files.
+
+- Workflow: [.github/workflows/format.yml](.github/workflows/format.yml)
+- Python: `python -m ruff format .`
+- Frontend: `npm run format`
+
+## OpenAPI
+
+### What is OpenAPI?
+
+OpenAPI is a standard format for describing REST APIs in a machine-readable way.
+
+- It defines API endpoints, request/response formats, authentication, and other contract details in a single schema file.
+- In this project, we generate `schema.yml` from the backend and use it as the source of truth for frontend API integration.
+- This helps keep backend and frontend in sync and reduces implementation mismatches.
+
+### How to generate API schema
+
+Run the following commands to generate the API schema and update the frontend API client:
+
+Note:
+- The frontend API client is not implemented yet.
+- When implementing it, we recommend using `openapi-fetch`.
+
+```bash
+# Generate the API schema
+python manage.py spectacular --file schema.yml
+# Generate the frontend API types
+cd frontend
+npm run generate:api
+```
