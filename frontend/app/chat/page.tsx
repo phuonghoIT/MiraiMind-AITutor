@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { api } from "@/lib/api";
 import SideBar from "@/app/_components/SideBar";
+import { api } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useUser } from "../_context/UserContext";
+import QuickNotePanel from "./_components/QuicNotePanel";
 
 interface Message {
   id: number;
@@ -20,7 +22,7 @@ interface Conversation {
 
 function ChatContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const { logout } = useUser();
 
   // ---- STATE ---- //
   const [messages, setMessages] = useState<Message[]>([]);
@@ -35,14 +37,6 @@ function ChatContent() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [isNoteOpen, setIsNoteOpen] = useState(false);
-  const [noteTitle, setNoteTitle] = useState("");
-  const [noteContent, setNoteContent] = useState("");
-
-  const [currentUser, setCurrentUser] = useState<{
-    id: number;
-    username: string;
-    email: string;
-  } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -108,29 +102,6 @@ function ChatContent() {
     router.replace("/chat");
   };
 
-  const loadConversations = async (targetConvId?: number) => {
-    try {
-      setLoading(true);
-      const data = await api.getConversations();
-      setConversations(data);
-
-      // 指定されたIDがあればそれを優先、なければ先頭の会話を開く
-      const convToOpen = targetConvId
-        ? data.find((c: Conversation) => c.id === targetConvId)
-        : data[0];
-
-      if (convToOpen) {
-        setActiveConversationId(convToOpen.id);
-        const messagesData = await api.getMessages(convToOpen.id);
-        setMessages(messagesData);
-      }
-    } catch (error) {
-      console.error("Failed to load conversations:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleOpenConversation = async (conversationId: number) => {
     if (conversationId === activeConversationId) return;
     try {
@@ -168,54 +139,39 @@ function ChatContent() {
     }
   };
 
-  const handleSaveQuickNote = () => {
-    if (!noteTitle.trim() && !noteContent.trim()) return;
-    // API連携が入るまではフォームを閉じるだけの処理に整理
-    setIsNoteOpen(false);
-    setNoteTitle("");
-    setNoteContent("");
+  const handleOpenLearningNote = () => {
+    router.push("/notes");
+  };
+
+  const handleLogout = () => {
+    logout();
+    api.logout();
+    router.push("/login");
   };
 
   // ---- EFFECTS ---- //
   useEffect(() => {
-    const storedUser =
-      localStorage.getItem("user") || sessionStorage.getItem("user");
-    if (storedUser) {
+    const loadConversations = async () => {
       try {
-        setCurrentUser(JSON.parse(storedUser));
-      } catch (e) {
-        console.error("Failed to parse stored user", e);
-      }
-    }
+        setLoading(true);
+        const data = await api.getConversations();
+        setConversations(data);
 
-    const convIdParam = searchParams.get("conversationId");
-    const reviewParam = searchParams.get("review");
-
-    const initChat = async () => {
-      const targetId = convIdParam ? Number(convIdParam) : undefined;
-      await loadConversations(targetId);
-
-      // AI レビューの自動実行判定
-      if (reviewParam === "true" && targetId) {
-        setSending(true);
-        try {
-          // 💡 api.ts の関数を使用（トークン付与＆401自動解決が働きます）
-          const reviewData = await api.reviewConversation(targetId);
-
-          if (reviewData?.ai_message) {
-            setMessages((prev) => [...prev, reviewData.ai_message]);
-          }
-        } catch (error: any) {
-          console.error("Failed to execute AI Review:", error);
-          alert(error.message || "Failed to run the AI review.");
-        } finally {
-          setSending(false);
+        if (data.length > 0) {
+          const firstConversation = data[0];
+          setActiveConversationId(firstConversation.id);
+          const messagesData = await api.getMessages(firstConversation.id);
+          setMessages(messagesData);
         }
+      } catch (error) {
+        console.error("Failed to load conversations:", error);
+      } finally {
+        setLoading(false);
       }
     };
 
-    initChat();
-  }, [searchParams]);
+    loadConversations();
+  }, []);
 
   // ---- RENDER ---- //
   return (
@@ -223,16 +179,19 @@ function ChatContent() {
       <SideBar
         conversations={conversations}
         activeConversationId={activeConversationId}
-        currentUser={currentUser}
-        onSelectConversation={handleOpenConversation}
         onNewConversation={handleNewConversation}
+        onSelectConversation={handleOpenConversation}
         onDeleteConversation={handleDeleteConversation}
+        onOpenLearningNote={handleOpenLearningNote}
+        onLogout={handleLogout}
         deletingId={deletingId}
       />
 
-      {/* CHAT AREA */}
+      {/* ================= CHAT AREA ================= */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100">
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-sky-50/50 to-slate-50">
+        {/* Message list */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-linear-to-b from-sky-50/50 to-slate-50">
+          {/* Loading skeleton */}
           {loading && (
             <div className="flex flex-col gap-4 animate-pulse">
               <div className="flex justify-end">
@@ -363,78 +322,8 @@ function ChatContent() {
         </div>
       </div>
 
-      {/* QUICK NOTE PANEL */}
-      <div
-        className={`h-full border-l border-sky-100 bg-white shadow-xl z-20 flex flex-col transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
-          isNoteOpen ? "w-80 sm:w-96 opacity-100" : "w-0 opacity-0 border-l-0"
-        }`}
-      >
-        <div className="w-80 sm:w-96 flex flex-col h-full">
-          <div className="p-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/50">
-            <div className="flex items-center gap-2 text-sky-700 font-semibold text-sm">
-              <svg
-                className="w-4 h-4 stroke-current"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"
-                />
-              </svg>
-              Quick Note
-            </div>
-            <button
-              onClick={() => setIsNoteOpen(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
-
-          <div className="flex-1 p-5 flex flex-col gap-3 overflow-y-auto bg-slate-50/30">
-            <input
-              type="text"
-              value={noteTitle}
-              onChange={(e) => setNoteTitle(e.target.value)}
-              placeholder="Title"
-              className="w-full bg-transparent text-slate-800 font-bold text-lg focus:outline-none placeholder-slate-400 border-b border-sky-100 pb-2"
-            />
-            <textarea
-              value={noteContent}
-              onChange={(e) => setNoteContent(e.target.value)}
-              placeholder="Start typing your note here..."
-              className="w-full flex-1 bg-transparent text-slate-700 text-sm focus:outline-none placeholder-slate-400 resize-none leading-relaxed"
-            />
-          </div>
-
-          <div className="p-4 border-t border-sky-100 bg-white flex justify-between items-center">
-            <span className="text-[11px] text-slate-400">
-              Auto-saves locally
-            </span>
-            <button
-              onClick={handleSaveQuickNote}
-              className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-4 py-1.5 rounded-lg text-xs transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
-            >
-              Save Note
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* ================= QUICK NOTE PANEL ================= */}
+      <QuickNotePanel isNoteOpen={isNoteOpen} setIsNoteOpen={setIsNoteOpen} />
     </div>
   );
 }
