@@ -49,7 +49,9 @@ export default function LearningNotesPage() {
   // AIレビューボタンを押したら /chat にクエリ付きでリダイレクトする
   const handleAiReview = () => {
     if (!selectedNote) return;
-    router.push(`/chat?conversationId=${selectedNote.conversation}&review=true`);
+    router.push(
+      `/chat?conversationId=${selectedNote.conversation}&review=true`
+    );
   };
 
   // ---- FETCH DATA ---- //
@@ -100,7 +102,9 @@ export default function LearningNotesPage() {
             </div>
           ) : notes.length === 0 ? (
             <div className="bg-white rounded-2xl p-12 border border-sky-100 text-center text-slate-400 shadow-sm">
-              <p className="text-base font-medium">No learning notes saved yet.</p>
+              <p className="text-base font-medium">
+                No learning notes saved yet.
+              </p>
             </div>
           ) : (
             <div className="grid gap-4">
