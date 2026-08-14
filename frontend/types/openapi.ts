@@ -117,7 +117,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["chat_conversations_review_create"];
+        post: operations["chat_conversations_review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -244,6 +244,14 @@ export interface components {
             email?: string;
             password: string;
             confirm_password: string;
+        };
+        ReviewResponse: {
+            status: string;
+            data: components["schemas"]["ReviewResponseData"];
+        };
+        ReviewResponseData: {
+            user_message: components["schemas"]["Message"];
+            ai_message: components["schemas"]["Message"];
         };
         /**
          * @description * `user` - User
@@ -501,7 +509,7 @@ export interface operations {
             };
         };
     };
-    chat_conversations_review_create: {
+    chat_conversations_review: {
         parameters: {
             query?: never;
             header?: never;
@@ -510,20 +518,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MessageRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["MessageRequest"];
-                "multipart/form-data": components["schemas"]["MessageRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Message"];
+                    "application/json": components["schemas"]["ReviewResponse"];
                 };
             };
         };

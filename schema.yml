@@ -237,7 +237,7 @@ paths:
           description: ''
   /api/chat/conversations/{conversation_id}/review/:
     post:
-      operationId: chat_conversations_review_create
+      operationId: chat_conversations_review
       parameters:
       - in: path
         name: conversation_id
@@ -246,26 +246,14 @@ paths:
         required: true
       tags:
       - chat
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MessageRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/MessageRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/MessageRequest'
-        required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Message'
+                $ref: '#/components/schemas/ReviewResponse'
           description: ''
   /api/note/learning-notes/:
     get:
@@ -735,6 +723,26 @@ components:
       - confirm_password
       - password
       - username
+    ReviewResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          $ref: '#/components/schemas/ReviewResponseData'
+      required:
+      - data
+      - status
+    ReviewResponseData:
+      type: object
+      properties:
+        user_message:
+          $ref: '#/components/schemas/Message'
+        ai_message:
+          $ref: '#/components/schemas/Message'
+      required:
+      - ai_message
+      - user_message
     RoleEnum:
       enum:
       - user
