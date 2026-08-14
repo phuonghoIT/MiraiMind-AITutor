@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import SideBar from "@/app/_components/SideBar";
 
@@ -18,8 +18,9 @@ interface Conversation {
   created_at: string;
 }
 
-export default function ChatPage() {
+function ChatContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   // ---- STATE ---- //
   const [messages, setMessages] = useState<Message[]>([]);
@@ -43,10 +44,9 @@ export default function ChatPage() {
     email: string;
   } | null>(null);
 
-  // Ref for auto-scroll to bottom of message list
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // ---- AUTO SCROLL ---- //
+  // Auto-scroll
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -63,7 +63,6 @@ export default function ChatPage() {
     setInputValue("");
     setSending(true);
 
-    // Temporary message (Optimistic Update)
     const tempUserMsg: Message = {
       id: Date.now(),
       role: "user",
@@ -75,7 +74,6 @@ export default function ChatPage() {
     let currentConvId = activeConversationId;
 
     try {
-      // If no active conversation, create a new one
       if (!currentConvId) {
         const convTitle =
           userText.length > 20 ? userText.slice(0, 20) + "..." : userText;
@@ -87,11 +85,10 @@ export default function ChatPage() {
         currentConvId = newConv.id;
       }
 
-      if (!currentConvId) return; // Safety check
+      if (!currentConvId) return;
       const resData = await api.sendMessage(currentConvId, userText);
       const { user_message, ai_message } = resData;
 
-      // Replace temp message with real one from backend, then append AI reply
       setMessages((prev) =>
         prev
           .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
@@ -99,7 +96,6 @@ export default function ChatPage() {
       );
     } catch (error) {
       console.error("Failed to send message:", error);
-      // Remove optimistic message on failure
       setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
     } finally {
       setSending(false);
@@ -109,18 +105,23 @@ export default function ChatPage() {
   const handleNewConversation = () => {
     setActiveConversationId(null);
     setMessages([]);
+    router.replace("/chat");
   };
 
-  const loadConversations = async () => {
+  const loadConversations = async (targetConvId?: number) => {
     try {
       setLoading(true);
       const data = await api.getConversations();
       setConversations(data);
 
-      if (data.length > 0) {
-        const firstConversation = data[0];
-        setActiveConversationId(firstConversation.id);
-        const messagesData = await api.getMessages(firstConversation.id);
+      // 指定されたIDがあればそれを優先、なければ先頭の会話を開く
+      const convToOpen = targetConvId
+        ? data.find((c: Conversation) => c.id === targetConvId)
+        : data[0];
+
+      if (convToOpen) {
+        setActiveConversationId(convToOpen.id);
+        const messagesData = await api.getMessages(convToOpen.id);
         setMessages(messagesData);
       }
     } catch (error) {
@@ -131,7 +132,7 @@ export default function ChatPage() {
   };
 
   const handleOpenConversation = async (conversationId: number) => {
-    if (conversationId === activeConversationId) return; // Already open
+    if (conversationId === activeConversationId) return;
     try {
       setActiveConversationId(conversationId);
       setLoading(true);
@@ -148,18 +149,14 @@ export default function ChatPage() {
     e: React.MouseEvent,
     conversationId: number
   ) => {
-    // Stop the click from bubbling up and triggering handleOpenConversation
     e.stopPropagation();
     if (deletingId === conversationId) return;
 
     setDeletingId(conversationId);
     try {
       await api.deleteConversation(conversationId);
-
-      // Remove from local list
       setConversations((prev) => prev.filter((c) => c.id !== conversationId));
 
-      // If we deleted the active conversation, reset to empty state
       if (activeConversationId === conversationId) {
         setActiveConversationId(null);
         setMessages([]);
@@ -171,17 +168,9 @@ export default function ChatPage() {
     }
   };
 
-  const handleOpenLearningNote = () => {
-    router.push("/notes");
-  };
-
   const handleSaveQuickNote = () => {
     if (!noteTitle.trim() && !noteContent.trim()) return;
-    console.log("Quick Note Saved:", {
-      title: noteTitle,
-      content: noteContent,
-    });
-    // TODO: call API to save the note to backend
+    // API連携が入るまではフォームを閉じるだけの処理に整理
     setIsNoteOpen(false);
     setNoteTitle("");
     setNoteContent("");
@@ -198,213 +187,52 @@ export default function ChatPage() {
         console.error("Failed to parse stored user", e);
       }
     }
-    loadConversations();
-  }, []);
+
+    const convIdParam = searchParams.get("conversationId");
+    const reviewParam = searchParams.get("review");
+
+    const initChat = async () => {
+      const targetId = convIdParam ? Number(convIdParam) : undefined;
+      await loadConversations(targetId);
+
+      // AI レビューの自動実行判定
+      if (reviewParam === "true" && targetId) {
+        setSending(true);
+        try {
+          // 💡 api.ts の関数を使用（トークン付与＆401自動解決が働きます）
+          const reviewData = await api.reviewConversation(targetId);
+
+          if (reviewData?.ai_message) {
+            setMessages((prev) => [...prev, reviewData.ai_message]);
+          }
+        } catch (error: any) {
+          console.error("Failed to execute AI Review:", error);
+          alert(error.message || "Failed to run the AI review.");
+        } finally {
+          setSending(false);
+        }
+      }
+    };
+
+    initChat();
+  }, [searchParams]);
 
   // ---- RENDER ---- //
   return (
     <div className="flex h-screen w-full bg-slate-50 text-slate-800 overflow-hidden font-sans">
-      {/* ================= SIDEBAR ================= */}
-      <aside className="w-60 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
-        {/* Header Sidebar / Logo */}
-        <div className="p-4 border-b border-sky-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-700 text-base tracking-wide">
-              MiraiMind
-            </span>
-          </div>
-        </div>
+      <SideBar
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        currentUser={currentUser}
+        onSelectConversation={handleOpenConversation}
+        onNewConversation={handleNewConversation}
+        onDeleteConversation={handleDeleteConversation}
+        deletingId={deletingId}
+      />
 
-        {/* Main feature buttons */}
-        <div className="p-3 space-y-2 border-b border-sky-100/60">
-          {/* New conversation button */}
-          <button
-            onClick={handleNewConversation}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-medium text-sm transition-all duration-200 shadow-md shadow-sky-500/15 active:scale-[0.98] cursor-pointer"
-          >
-            <svg
-              className="w-5 h-5 stroke-current"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4.5v15m7.5-7.5h-15"
-              />
-            </svg>
-            New Conversation
-          </button>
-
-          {/* Learning Note button */}
-          <button
-            onClick={handleOpenLearningNote}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100/80 text-sky-700 font-medium text-sm transition-all duration-200 border border-sky-200/60 cursor-pointer"
-          >
-            <svg
-              className="w-5 h-5 stroke-current text-sky-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="1.8"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18c-2.305 0-4.408.867-6 2.292m0-14.25v14.25"
-              />
-            </svg>
-            Learning Note
-          </button>
-        </div>
-
-        {/* History chat list */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-1">
-          <div className="px-3 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-            Chat history
-          </div>
-
-          {conversations.map((conv) => {
-            const isActive = conv.id === activeConversationId;
-            const isDeleting = deletingId === conv.id;
-            return (
-              <button
-                key={conv.id}
-                onClick={() => handleOpenConversation(conv.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-all duration-150 flex items-center justify-between group cursor-pointer ${
-                  isActive
-                    ? "bg-sky-100/70 text-sky-800 font-medium border border-sky-200/50"
-                    : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
-                }`}
-              >
-                <div className="flex items-center gap-2.5 truncate flex-1 min-w-0">
-                  <svg
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive
-                        ? "text-sky-600"
-                        : "text-slate-400 group-hover:text-slate-500"
-                    }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.85 5.258 5.258 0 001.047-3.078C4.388 15.64 3 13.91 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
-                    />
-                  </svg>
-                  <span className="truncate">{conv.title}</span>
-                </div>
-
-                {/* Delete button — visible on hover or when deleting */}
-                <span
-                  onClick={(e) => handleDeleteConversation(e, conv.id)}
-                  title="Delete conversation"
-                  className={`ml-1 shrink-0 p-1 rounded-md transition-all duration-150 cursor-pointer ${
-                    isDeleting
-                      ? "text-rose-400 opacity-100"
-                      : "text-slate-300 opacity-0 group-hover:opacity-100 hover:text-rose-500 hover:bg-rose-50"
-                  }`}
-                >
-                  {isDeleting ? (
-                    /* Spinner when deleting */
-                    <svg
-                      className="w-3.5 h-3.5 animate-spin"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                      />
-                    </svg>
-                  ) : (
-                    /* Trash icon */
-                    <svg
-                      className="w-3.5 h-3.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
-                      />
-                    </svg>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* Empty state */}
-          {!loading && conversations.length === 0 && (
-            <p className="px-3 py-4 text-xs text-slate-400 text-center">
-              No conversations yet.
-              <br />
-              Start a new one above!
-            </p>
-          )}
-        </div>
-
-        {/* User Info / Footer Sidebar */}
-        <div className="p-3 border-t border-sky-100 bg-slate-50/50 flex items-center justify-between">
-          <div className="flex items-center gap-3 overflow-hidden">
-            {/* Avatar — first 2 chars of username */}
-            <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase">
-              {currentUser?.username ? currentUser.username.slice(0, 2) : "US"}
-            </div>
-            <div className="flex-1 overflow-hidden">
-              <p className="text-xs font-semibold text-slate-700 truncate">
-                {currentUser?.username || "Guest"}
-              </p>
-              <p className="text-[11px] text-slate-400 truncate">
-                {currentUser?.email || "No email"}
-              </p>
-            </div>
-          </div>
-
-          {/* Logout button */}
-          <button
-            onClick={() => api.logout()}
-            title="Logout"
-            className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l3 3m0 0l-3 3m3-3H2.25"
-              />
-            </svg>
-          </button>
-        </div>
-      </aside>
-
-      {/* ================= CHAT AREA ================= */}
+      {/* CHAT AREA */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100">
-        {/* Message list */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gradient-to-b from-sky-50/50 to-slate-50">
-          {/* Loading skeleton */}
           {loading && (
             <div className="flex flex-col gap-4 animate-pulse">
               <div className="flex justify-end">
@@ -416,7 +244,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Welcome screen when no messages */}
           {!loading && messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full gap-3 pb-20 text-center select-none">
               <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center">
@@ -444,7 +271,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Messages */}
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -464,14 +290,12 @@ export default function ChatPage() {
             </div>
           ))}
 
-          {/* ---- TYPING INDICATOR ---- */}
           {sending && (
             <div className="flex items-start">
               <div className="bg-white border border-sky-100/80 text-slate-400 rounded-2xl rounded-bl-xs shadow-sm px-4 py-3 flex items-center gap-1.5">
                 <span className="text-xs text-slate-400 mr-1">
-                  AI is thinking
+                  AI is reviewing / thinking
                 </span>
-                {/* Three bouncing dots */}
                 <span
                   className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce"
                   style={{ animationDelay: "0ms" }}
@@ -488,7 +312,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Invisible anchor div for auto-scroll */}
           <div ref={messagesEndRef} />
         </div>
 
@@ -514,7 +337,6 @@ export default function ChatPage() {
               {sending ? "Sending..." : "Send"}
             </button>
 
-            {/* Quick Note Button */}
             <button
               onClick={() => setIsNoteOpen(!isNoteOpen)}
               title="Quick Note"
@@ -541,14 +363,13 @@ export default function ChatPage() {
         </div>
       </div>
 
-      {/* ================= QUICK NOTE PANEL ================= */}
+      {/* QUICK NOTE PANEL */}
       <div
         className={`h-full border-l border-sky-100 bg-white shadow-xl z-20 flex flex-col transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
           isNoteOpen ? "w-80 sm:w-96 opacity-100" : "w-0 opacity-0 border-l-0"
         }`}
       >
         <div className="w-80 sm:w-96 flex flex-col h-full">
-          {/* Header */}
           <div className="p-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/50">
             <div className="flex items-center gap-2 text-sky-700 font-semibold text-sm">
               <svg
@@ -585,7 +406,6 @@ export default function ChatPage() {
             </button>
           </div>
 
-          {/* Note Body */}
           <div className="flex-1 p-5 flex flex-col gap-3 overflow-y-auto bg-slate-50/30">
             <input
               type="text"
@@ -602,7 +422,6 @@ export default function ChatPage() {
             />
           </div>
 
-          {/* Footer */}
           <div className="p-4 border-t border-sky-100 bg-white flex justify-between items-center">
             <span className="text-[11px] text-slate-400">
               Auto-saves locally
@@ -617,5 +436,13 @@ export default function ChatPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ChatContent />
+    </Suspense>
   );
 }
