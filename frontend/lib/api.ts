@@ -242,7 +242,7 @@ export const api = {
   },
 
   getLearningNotes: async () => {
-    const res = await authFetch(`${BASE_URL}/api/learning-notes/`);
+    const res = await authFetch(`${BASE_URL}/api/note/learning-notes/`);
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
       throw new Error(errorData.message || `Server error: ${res.status}`);

@@ -3,7 +3,7 @@
 import SideBar from "@/app/_components/SideBar";
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useUser } from "../_context/UserContext";
 import QuickNotePanel from "./_components/QuicNotePanel";
 

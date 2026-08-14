@@ -4,6 +4,7 @@ import SideBar from "@/app/_components/SideBar";
 import { api } from "@/lib/api";
 import { Conversation } from "@/types";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 interface LearningNote {
   id: number;
@@ -80,7 +81,6 @@ export default function LearningNotesPage() {
     <div className="flex h-screen w-full bg-slate-50 text-slate-800 overflow-hidden font-sans">
       <SideBar
         conversations={conversations}
-        currentUser={currentUser}
         onSelectConversation={(id) => router.push(`/chat?conversationId=${id}`)}
       />
 
