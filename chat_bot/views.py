@@ -14,6 +14,20 @@ from .services import ConversationService
 conversation_service = ConversationService()
 message_service = services.MessageService()
 
+
+def message_response_serializer(*, name, role):
+    return inline_serializer(
+        name=name,
+        fields={
+            'id': serializers.IntegerField(),
+            'conversation': serializers.IntegerField(),
+            'role': serializers.ChoiceField(choices=[role]),
+            'content': serializers.CharField(),
+            'created_at': serializers.DateTimeField(),
+        },
+    )
+
+
 SOCRATIC_SYSTEM_PROMPT = """
 [MANDATORY COMPLIANCE WITH THE SOCRATIC METHOD WITH A STOPPING POINT]
 You are an intelligent Socratic tutor.
@@ -177,6 +191,29 @@ class SendMessageView(APIView):
     permission_classes = (IsAuthenticated,)
 
     # this for asking question in chatbot
+    @extend_schema(
+        operation_id='chat_conversations_send_message',
+        request=MessageSerializer,
+        responses={
+            status.HTTP_201_CREATED: inline_serializer(
+                name='MessageResponse',
+                fields={
+                    'status': serializers.CharField(),
+                    'data': inline_serializer(
+                        name='MessageResponseData',
+                        fields={
+                            'user_message': message_response_serializer(
+                                name='UserMessageResponse', role='user'
+                            ),
+                            'ai_message': message_response_serializer(
+                                name='AssistantMessageResponse', role='assistant'
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+    )
     def post(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
@@ -251,8 +288,12 @@ class SendReviewView(APIView):
                     'data': inline_serializer(
                         name='ReviewResponseData',
                         fields={
-                            'user_message': MessageSerializer(),
-                            'ai_message': MessageSerializer(),
+                            'user_message': message_response_serializer(
+                                name='ReviewUserMessageResponse', role='user'
+                            ),
+                            'ai_message': message_response_serializer(
+                                name='ReviewAssistantMessageResponse', role='assistant'
+                            ),
                         },
                     ),
                 },
