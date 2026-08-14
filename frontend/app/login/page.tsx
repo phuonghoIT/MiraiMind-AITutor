@@ -90,7 +90,7 @@ export default function LoginPage() {
           storage.setItem("user", JSON.stringify(data.data.user));
         }
 
-        router.push("/chat");
+        router.replace("/chat");
       } else {
         setIsLogin(true);
         setUsername("");
@@ -132,31 +132,23 @@ export default function LoginPage() {
           {/* Top Header */}
           <div className="p-8 lg:p-12 flex justify-between items-center z-10 w-full">
             <div className="flex items-center space-x-2 text-white font-bold text-2xl">
-              <i className="fa-solid fa-video text-blue-400"></i>
-              <span>VidPro</span>
+              <i className="fa-solid fa-brain text-blue-400"></i>
+              <span>MiraiMind</span>
             </div>
-            <a
-              href="#"
-              className="text-white/80 hover:text-white text-sm font-medium transition-colors"
-            >
-              Back to Website{" "}
-              <i className="fa-solid fa-arrow-right ml-1 text-xs"></i>
-            </a>
           </div>
 
           {/* Bottom Content */}
           <div className="p-8 lg:p-12 z-10">
             <h1 className="text-5xl font-bold text-white mb-6 leading-tight">
-              Edit Smarter.
+              Think Deeper.
               <br />
-              Export Faster.
+              Work Smarter.
               <br />
-              Create Anywhere.
+              Achieve More.
             </h1>
             <p className="text-lg text-white/80 max-w-md mb-8">
-              Join thousands of creators who trust VidPro for their professional
-              video editing needs. Experience a seamless workflow from timeline
-              to final cut.
+              Join thousands of professionals who trust MiraiMind as their
+              intelligent AI companion to supercharge daily workflows.
             </p>
             <div className="w-16 h-1 bg-blue-500 rounded-full"></div>
           </div>
@@ -167,8 +159,8 @@ export default function LoginPage() {
           <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8 sm:p-10 border border-gray-100">
             {/* Mobile Logo */}
             <div className="flex lg:hidden items-center space-x-2 text-black font-bold text-2xl mb-8">
-              <i className="fa-solid fa-video text-blue-500"></i>
-              <span>VidPro</span>
+              <i className="fa-solid fa-brain text-blue-500"></i>
+              <span>MiraiMind</span>
             </div>
 
             {/* Headers */}
@@ -178,8 +170,8 @@ export default function LoginPage() {
               </h2>
               <p className="text-gray-500 text-sm">
                 {isLogin
-                  ? "Login to start creating stunning videos with ease"
-                  : "Sign up to get started with VidPro"}
+                  ? "Login to experience the power of intelligent AI conversations"
+                  : "Sign up to get started with MiraiMind"}
               </p>
             </div>
 

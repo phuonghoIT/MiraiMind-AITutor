@@ -200,6 +200,19 @@ export const api = {
     );
   },
 
+  renameConversation: async (conversationId: number, title: string) => {
+    const res = await authFetch(
+      `${API_BASE_URL}/conversations/${conversationId}/`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ title }),
+      }
+    );
+    const result = await res.json();
+    if (res.ok && result.status === "success") return result.data;
+    throw new Error(result.message || "Error renaming conversation");
+  },
+
   // ---- Messages ----
   getMessages: async (conversationId: number) => {
     const res = await authFetch(
