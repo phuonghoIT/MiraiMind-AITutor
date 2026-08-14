@@ -122,13 +122,6 @@ export default function ChatPage() {
       setLoading(true);
       const data = await api.getConversations();
       setConversations(data);
-
-      if (data.length > 0) {
-        const firstConversation = data[0];
-        setActiveConversationId(firstConversation.id);
-        const messagesData = await api.getMessages(firstConversation.id);
-        setMessages(messagesData);
-      }
     } catch (error) {
       console.error("Failed to load conversations:", error);
     } finally {
