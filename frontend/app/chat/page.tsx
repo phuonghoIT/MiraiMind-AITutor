@@ -2,6 +2,7 @@
 
 import SideBar from "@/app/_components/SideBar";
 import { api } from "@/lib/api";
+import openapiClient from "@/lib/openapiClient";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "../_context/UserContext";
@@ -99,6 +100,65 @@ export default function ChatPage() {
     } finally {
       setSending(false);
     }
+  };
+
+  const handleAIReview = async (noteContent: string) => {
+    setSending(true);
+
+    const tempUserMsg: Message = {
+      id: Date.now(),
+      role: "user",
+      content: noteContent,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, tempUserMsg]);
+
+    if (!activeConversationId) {
+      setSending(false);
+      const errorMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: "Failed to review note.",
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+      return;
+    }
+
+    // POST /api/chat/conversations/{conversation_id}/review/
+    const { data: resData } = await openapiClient.POST(
+      "/api/chat/conversations/{conversation_id}/review/",
+      {
+        params: {
+          path: {
+            conversation_id: activeConversationId,
+          },
+        },
+      }
+    );
+
+    if (!resData?.data) {
+      setSending(false);
+      const errorMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: "Failed to review note.",
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+      return;
+    }
+
+    const { user_message, ai_message } = resData.data;
+
+    // Replace temp message with real one from backend, then append AI reply
+    setMessages((prev) =>
+      prev
+        .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
+        .concat(ai_message)
+    );
+
+    setSending(false);
   };
 
   const handleNewConversation = () => {
@@ -344,6 +404,7 @@ export default function ChatPage() {
           conversationId={activeConversationId}
           isNoteOpen={isNoteOpen}
           setIsNoteOpen={setIsNoteOpen}
+          onAIReview={handleAIReview}
         />
       )}
     </div>

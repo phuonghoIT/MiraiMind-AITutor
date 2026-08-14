@@ -3,17 +3,19 @@
 import openapiClient from "@/lib/openapiClient";
 import { useCallback, useEffect, useState } from "react";
 
-interface QuickNotePanelProps {
+interface props {
   conversationId: number;
   isNoteOpen: boolean;
   setIsNoteOpen: (isOpen: boolean) => void;
+  onAIReview: (noteContent: string) => void;
 }
 
 export default function QuickNotePanel({
   conversationId,
   isNoteOpen,
   setIsNoteOpen,
-}: QuickNotePanelProps) {
+  onAIReview,
+}: props) {
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
 
@@ -76,7 +78,7 @@ export default function QuickNotePanel({
     }
   }, [isNoteOpen, conversationId, getCurrentConversation]);
 
-  const handleSaveQuickNote = async () => {
+  const saveNote = async () => {
     if (!noteTitle.trim() && !noteContent.trim()) return;
 
     const currentConversation = await getCurrentConversation();
@@ -111,18 +113,21 @@ export default function QuickNotePanel({
       title: noteTitle,
       content: noteContent,
     });
+  };
 
+  const handleSaveQuickNote = async () => {
+    await saveNote();
     setIsNoteOpen(false);
   };
 
   const handleAIReview = async () => {
     if (!noteContent.trim()) return;
+    await saveNote();
     console.log("AI Review:", {
       title: noteTitle,
       content: noteContent,
     });
-
-    alert("AI Review is not implemented yet.");
+    onAIReview(noteContent);
   };
 
   return (
