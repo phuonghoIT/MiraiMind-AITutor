@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
 import SideBar from "@/app/_components/SideBar";
+import { api } from "@/lib/api";
 import { Conversation } from "@/types";
+import { useEffect, useState } from "react";
 
 interface LearningNote {
   id: number;
@@ -54,7 +54,7 @@ export default function LearningNotesPage() {
       <SideBar conversations={conversations} />
 
       {/* ================= MAIN CONTENT AREA ================= */}
-      <main className="flex-1 h-full overflow-y-auto bg-gradient-to-b from-sky-50/30 to-slate-50 p-8">
+      <main className="flex-1 h-full overflow-y-auto bg-linear-to-b from-sky-50/30 to-slate-50 p-8">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-sky-100 pb-4">
