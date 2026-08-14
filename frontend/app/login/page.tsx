@@ -147,7 +147,8 @@ export default function LoginPage() {
               Achieve More.
             </h1>
             <p className="text-lg text-white/80 max-w-md mb-8">
-              Join thousands of professionals who trust MiraiMind as their intelligent AI companion to supercharge daily workflows.
+              Join thousands of professionals who trust MiraiMind as their
+              intelligent AI companion to supercharge daily workflows.
             </p>
             <div className="w-16 h-1 bg-blue-500 rounded-full"></div>
           </div>

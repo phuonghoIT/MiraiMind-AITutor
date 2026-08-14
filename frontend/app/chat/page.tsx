@@ -545,7 +545,9 @@ export default function ChatPage() {
             {/* Message list area (Fades in smoothly when chat is active) */}
             <div
               className={`flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pb-28 transition-opacity duration-700 ease-in-out ${
-                isChatActive ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+                isChatActive
+                  ? "opacity-100 pointer-events-auto"
+                  : "opacity-0 pointer-events-none"
               }`}
             >
               {/* Loading skeleton */}
@@ -644,7 +646,8 @@ export default function ChatPage() {
                   Ask a programming question
                 </h1>
                 <p className="text-slate-500 text-sm max-w-sm">
-                  I won&apos;t give you the answer directly — I&apos;ll guide you to find it yourself.
+                  I won&apos;t give you the answer directly — I&apos;ll guide
+                  you to find it yourself.
                 </p>
               </div>
 
@@ -659,7 +662,9 @@ export default function ChatPage() {
                     onKeyDown={(e) =>
                       e.key === "Enter" && !sending && handleSendMessage()
                     }
-                    placeholder={sending ? "AI is responding..." : "Your question..."}
+                    placeholder={
+                      sending ? "AI is responding..." : "Your question..."
+                    }
                     className="flex-1 bg-slate-50/80 border border-sky-100/70 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 transition-all duration-200"
                   />
                   <button
@@ -668,9 +673,24 @@ export default function ChatPage() {
                     className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-3 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
                   >
                     {sending ? (
-                      <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                      <svg
+                        className="w-5 h-5 animate-spin"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                        />
                       </svg>
                     ) : (
                       "Send"
