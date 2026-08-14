@@ -1,4 +1,5 @@
 from django.urls import path
+
 from .views import (
     ConversationListCreateView,
     DetailConversationsView,
@@ -11,21 +12,21 @@ urlpatterns = [
     path(
         'conversations/',
         ConversationListCreateView.as_view(),
-        name='create_list_conversations',
+        name='chat-conversations-list',
     ),
     path(
         'conversations/<int:conversation_id>/',
         DetailConversationsView.as_view(),
-        name='detail_conversation',
+        name='chat-conversations-retrieve',
     ),
     path(
         'conversations/<int:conversation_id>/messages/',
         SendMessageView.as_view(),
-        name='send_message',
+        name='chat-conversations-send-message',
     ),
     path(
         'conversations/<int:conversation_id>/review/',
         SendReviewView.as_view(),
-        name='review-learning-note',
+        name='chat-conversations-review',
     ),
 ]

@@ -1,13 +1,15 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from chat_bot.models import Conversation, Message
+from chat_bot.models import Conversation
 from learning_note.models import LearningNote
-from .serializers import ConversationSerializer, MessageSerializer
-from .services import ConversationService, MessageService
+
 from . import services
+from .serializers import ConversationSerializer, MessageSerializer
+from .services import ConversationService
 
 conversation_service = ConversationService()
 message_service = services.MessageService()
@@ -62,9 +64,11 @@ Output Structure (Adapt headings to match the user's language):
 
 
 class ConversationListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    serializer_class = ConversationSerializer
+    permission_classes = (IsAuthenticated,)
 
     # List all conversations (GET http://api/chat/conversations/)
+    @extend_schema(operation_id='chat_conversations_list')
     def get(self, request):
         conversations = conversation_service.list_conversations(user=request.user)
         serializer = ConversationSerializer(conversations, many=True)
@@ -95,9 +99,11 @@ class ConversationListCreateView(APIView):
 
 
 class DetailConversationsView(APIView):
-    permission_classes = [IsAuthenticated]
+    serializer_class = ConversationSerializer
+    permission_classes = (IsAuthenticated,)
 
     # Find a specific conversation by ID (GET http://api/chat/conversations/<conversation_id>/)
+    @extend_schema(operation_id='chat_conversations_retrieve')
     def get(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
@@ -167,7 +173,8 @@ class DetailConversationsView(APIView):
 
 
 class SendMessageView(APIView):
-    permission_classes = [IsAuthenticated]
+    serializer_class = MessageSerializer
+    permission_classes = (IsAuthenticated,)
 
     # this for asking question in chatbot
     def post(self, request, conversation_id):
@@ -230,7 +237,8 @@ class SendMessageView(APIView):
 
 
 class SendReviewView(APIView):
-    permission_classes = [IsAuthenticated]
+    serializer_class = MessageSerializer
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request, conversation_id):
         try:
