@@ -10,6 +10,7 @@ from .services import embedd_to_serializer
 
 
 class LearningNoteViewSet(viewsets.ModelViewSet):
+    queryset = LearningNote.objects.all()
     serializer_class = LearningNoteSerializer
     permission_classes = (IsAuthenticated,)
 
