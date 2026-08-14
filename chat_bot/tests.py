@@ -17,7 +17,9 @@ User = get_user_model()
 class ConversationServiceTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='alice', password='password123')
-        self.other_user = User.objects.create_user(username='bob', password='password123')
+        self.other_user = User.objects.create_user(
+            username='bob', password='password123'
+        )
         self.service = ConversationService()
 
     def test_create_conversation(self):
@@ -40,7 +42,9 @@ class ConversationServiceTest(TestCase):
     def test_get_conversation_success(self):
         """Test lấy đúng conversation của user."""
         conv = self.service.create_conversation(user=self.user, title='Target Conv')
-        retrieved_conv = self.service.get_conversation(conversation_id=conv.id, user=self.user)
+        retrieved_conv = self.service.get_conversation(
+            conversation_id=conv.id, user=self.user
+        )
         self.assertEqual(retrieved_conv.id, conv.id)
 
     def test_get_conversation_not_found_or_other_user(self):
@@ -83,8 +87,12 @@ class ConversationServiceTest(TestCase):
 
 class MessageServiceTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username='test_user', password='password123')
-        self.conversation = Conversation.objects.create(user=self.user, title='Chat Session')
+        self.user = User.objects.create_user(
+            username='test_user', password='password123'
+        )
+        self.conversation = Conversation.objects.create(
+            user=self.user, title='Chat Session'
+        )
 
         # Mock LLM Client để không tốn API call thật
         self.patcher = patch('chat_bot.services.get_llm_client')
@@ -123,13 +131,15 @@ class MessageServiceTest(TestCase):
     def test_call_llm_api_payload_structure(self):
         """Test định dạng và cấu trúc mảng messages gửi tới LLM."""
         self.mock_llm_client.create_completion.return_value = 'Test reply'
-        
+
         # Đặt summary sẵn có cho conversation
         self.conversation.summary = 'User likes Python.'
         self.conversation.save()
 
         # Tạo sẵn 1 tin nhắn cũ
-        Message.objects.create(conversation=self.conversation, role='user', content='Msg 1')
+        Message.objects.create(
+            conversation=self.conversation, role='user', content='Msg 1'
+        )
 
         # Gọi hàm gửi tin nhắn mới
         self.service.send_user_message_and_get_reply(
@@ -139,10 +149,17 @@ class MessageServiceTest(TestCase):
         )
 
         # Kiểm tra cấu trúc messages truyền vào create_completion
-        expected_call_args = self.mock_llm_client.create_completion.call_args[1]['messages']
-        
-        self.assertEqual(expected_call_args[0], {'role': 'system', 'content': 'Custom System Prompt'})
-        self.assertIn('Conversation memory from earlier messages:\nUser likes Python.', expected_call_args[1]['content'])
+        expected_call_args = self.mock_llm_client.create_completion.call_args[1][
+            'messages'
+        ]
+
+        self.assertEqual(
+            expected_call_args[0], {'role': 'system', 'content': 'Custom System Prompt'}
+        )
+        self.assertIn(
+            'Conversation memory from earlier messages:\nUser likes Python.',
+            expected_call_args[1]['content'],
+        )
         self.assertEqual(expected_call_args[2], {'role': 'user', 'content': 'Msg 1'})
         self.assertEqual(expected_call_args[3], {'role': 'user', 'content': 'Msg 2'})
 
@@ -150,9 +167,15 @@ class MessageServiceTest(TestCase):
         """Test chỉ lấy các tin nhắn sau mốc summarized_until_message_id khi gọi LLM."""
         self.mock_llm_client.create_completion.return_value = 'Test reply'
 
-        msg1 = Message.objects.create(conversation=self.conversation, role='user', content='Msg 1 (Summarized)')
-        Message.objects.create(conversation=self.conversation, role='assistant', content='Reply 1 (Summarized)')
-        
+        msg1 = Message.objects.create(
+            conversation=self.conversation, role='user', content='Msg 1 (Summarized)'
+        )
+        Message.objects.create(
+            conversation=self.conversation,
+            role='assistant',
+            content='Reply 1 (Summarized)',
+        )
+
         # Đánh dấu đã tóm tắt đến msg1
         self.conversation.summarized_until_message_id = msg1.id
         self.conversation.save()
@@ -183,7 +206,10 @@ class MessageServiceTest(TestCase):
                 content=f'Message {i}',
             )
 
-        self.mock_llm_client.create_completion.side_effect = ['Reply for msg 20', 'Generated Summary Text']
+        self.mock_llm_client.create_completion.side_effect = [
+            'Reply for msg 20',
+            'Generated Summary Text',
+        ]
 
         # Gửi tin nhắn thứ 20 (gây vượt ngưỡng và kích hoạt tóm tắt)
         self.service.send_user_message_and_get_reply(
@@ -205,7 +231,9 @@ class MessageServiceTest(TestCase):
 
         # Chỉ có 5 tin nhắn (< 20)
         for i in range(5):
-            Message.objects.create(conversation=self.conversation, role='user', content=f'Msg {i}')
+            Message.objects.create(
+                conversation=self.conversation, role='user', content=f'Msg {i}'
+            )
 
         self.service.send_user_message_and_get_reply(
             conversation=self.conversation,
