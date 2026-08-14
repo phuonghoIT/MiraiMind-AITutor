@@ -187,6 +187,16 @@ export default function ChatPage() {
     setNoteContent("");
   };
 
+  const handleAIReview = async () => {
+    if (!noteContent.trim()) return;
+    console.log("AI Review:", {
+      title: noteTitle,
+      content: noteContent,
+    });
+
+    alert("AI Review is not implemented yet.");
+  };
+
   // ---- EFFECTS ---- //
   useEffect(() => {
     const storedUser =
@@ -607,6 +617,17 @@ export default function ChatPage() {
             <span className="text-[11px] text-slate-400">
               Auto-saves locally
             </span>
+
+          <div className="flex gap-2">
+            {/* AI Review Button */}
+            <button
+              onClick={handleAIReview}
+              className="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-medium px-4 py-1.5 rounded-lg text-xs transition-all shadow-sm shadow-amber-500/20 cursor-pointer"
+            >
+              AI Review
+            </button>
+
+            {/* Save Note Button */}
             <button
               onClick={handleSaveQuickNote}
               className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-4 py-1.5 rounded-lg text-xs transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
