@@ -13,5 +13,4 @@ def embedd_to_serializer(serializer):
     # Generate embedding for the content
     embedding = get_passage_embedding(title, content)
 
-    serializer.save(embedding=embedding)
-    return True, None
+    return True, embedding

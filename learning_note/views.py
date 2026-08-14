@@ -2,6 +2,8 @@ from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from chat_bot.models import Conversation
+
 from .models import LearningNote
 from .serializers import LearningNoteSerializer
 from .services import embedd_to_serializer
@@ -20,9 +22,18 @@ class LearningNoteViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        is_embedded, response = embedd_to_serializer(serializer)
+        conversation = serializer.validated_data.get('conversation')
+        if not conversation:
+            conversation = Conversation.objects.create(user=request.user)
+
+        is_embedded, embedding_or_response = embedd_to_serializer(serializer)
         if not is_embedded:
-            return response
+            return embedding_or_response
+
+        serializer.save(
+            conversation=conversation,
+            embedding=embedding_or_response,
+        )
 
         return Response(serializer.data, status=201)
 
@@ -32,8 +43,10 @@ class LearningNoteViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
 
-        is_embedded, response = embedd_to_serializer(serializer)
+        is_embedded, embedding_or_response = embedd_to_serializer(serializer)
         if not is_embedded:
-            return response
+            return embedding_or_response
+
+        serializer.save(embedding=embedding_or_response)
 
         return Response(serializer.data, status=200)
