@@ -2,6 +2,7 @@
 
 import SideBar from "@/app/_components/SideBar";
 import { api } from "@/lib/api";
+import openapiClient from "@/lib/openapiClient";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useUser } from "../_context/UserContext";
@@ -94,6 +95,65 @@ function ChatContent() {
     } finally {
       setSending(false);
     }
+  };
+
+  const handleAIReview = async (noteContent: string) => {
+    setSending(true);
+
+    const tempUserMsg: Message = {
+      id: Date.now(),
+      role: "user",
+      content: noteContent,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, tempUserMsg]);
+
+    if (!activeConversationId) {
+      setSending(false);
+      const errorMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: "Failed to review note.",
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+      return;
+    }
+
+    // POST /api/chat/conversations/{conversation_id}/review/
+    const { data: resData } = await openapiClient.POST(
+      "/api/chat/conversations/{conversation_id}/review/",
+      {
+        params: {
+          path: {
+            conversation_id: activeConversationId,
+          },
+        },
+      }
+    );
+
+    if (!resData?.data) {
+      setSending(false);
+      const errorMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: "Failed to review note.",
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+      return;
+    }
+
+    const { user_message, ai_message } = resData.data;
+
+    // Replace temp message with real one from backend, then append AI reply
+    setMessages((prev) =>
+      prev
+        .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
+        .concat(ai_message)
+    );
+
+    setSending(false);
   };
 
   const handleNewConversation = () => {
@@ -296,34 +356,44 @@ function ChatContent() {
               {sending ? "Sending..." : "Send"}
             </button>
 
-            <button
-              onClick={() => setIsNoteOpen(!isNoteOpen)}
-              title="Quick Note"
-              className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
-                isNoteOpen
-                  ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
-                  : "bg-amber-50 hover:bg-amber-100/80 text-amber-600 border-amber-200/70"
-              }`}
-            >
-              <svg
-                className="w-5 h-5 stroke-current"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.8"
+            {/* Quick Note Button */}
+            {activeConversationId && (
+              <button
+                onClick={() => setIsNoteOpen(!isNoteOpen)}
+                title="Quick Note"
+                className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
+                  isNoteOpen
+                    ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
+                    : "bg-amber-50 hover:bg-amber-100/80 text-amber-600 border-amber-200/70"
+                }`}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-                />
-              </svg>
-            </button>
+                <svg
+                  className="w-5 h-5 stroke-current"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.8"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
+                  />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       {/* ================= QUICK NOTE PANEL ================= */}
-      <QuickNotePanel isNoteOpen={isNoteOpen} setIsNoteOpen={setIsNoteOpen} />
+      {activeConversationId && (
+        <QuickNotePanel
+          conversationId={activeConversationId}
+          isNoteOpen={isNoteOpen}
+          setIsNoteOpen={setIsNoteOpen}
+          onAIReview={handleAIReview}
+        />
+      )}
     </div>
   );
 }

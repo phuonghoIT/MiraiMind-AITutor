@@ -1,5 +1,5 @@
-from drf_spectacular.utils import extend_schema
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -13,6 +13,20 @@ from .services import ConversationService
 
 conversation_service = ConversationService()
 message_service = services.MessageService()
+
+
+def message_response_serializer(*, name, role):
+    return inline_serializer(
+        name=name,
+        fields={
+            'id': serializers.IntegerField(),
+            'conversation': serializers.IntegerField(),
+            'role': serializers.ChoiceField(choices=[role]),
+            'content': serializers.CharField(),
+            'created_at': serializers.DateTimeField(),
+        },
+    )
+
 
 SOCRATIC_SYSTEM_PROMPT = """
 [MANDATORY COMPLIANCE WITH THE SOCRATIC METHOD WITH A STOPPING POINT]
@@ -177,6 +191,29 @@ class SendMessageView(APIView):
     permission_classes = (IsAuthenticated,)
 
     # this for asking question in chatbot
+    @extend_schema(
+        operation_id='chat_conversations_send_message',
+        request=MessageSerializer,
+        responses={
+            status.HTTP_201_CREATED: inline_serializer(
+                name='MessageResponse',
+                fields={
+                    'status': serializers.CharField(),
+                    'data': inline_serializer(
+                        name='MessageResponseData',
+                        fields={
+                            'user_message': message_response_serializer(
+                                name='UserMessageResponse', role='user'
+                            ),
+                            'ai_message': message_response_serializer(
+                                name='AssistantMessageResponse', role='assistant'
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+    )
     def post(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
@@ -240,6 +277,29 @@ class SendReviewView(APIView):
     serializer_class = MessageSerializer
     permission_classes = (IsAuthenticated,)
 
+    @extend_schema(
+        operation_id='chat_conversations_review',
+        request=None,
+        responses={
+            status.HTTP_201_CREATED: inline_serializer(
+                name='ReviewResponse',
+                fields={
+                    'status': serializers.CharField(),
+                    'data': inline_serializer(
+                        name='ReviewResponseData',
+                        fields={
+                            'user_message': message_response_serializer(
+                                name='ReviewUserMessageResponse', role='user'
+                            ),
+                            'ai_message': message_response_serializer(
+                                name='ReviewAssistantMessageResponse', role='assistant'
+                            ),
+                        },
+                    ),
+                },
+            ),
+        },
+    )
     def post(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(

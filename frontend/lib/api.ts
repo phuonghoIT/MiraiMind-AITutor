@@ -1,10 +1,10 @@
+import { AUTH_BASE_URL, CHAT_API_BASE_URL } from "./constants";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-const API_BASE_URL = `${BASE_URL}/api/chat`;
-const AUTH_BASE_URL = `${BASE_URL}/api/auth`;
 
 // ---- Token helpers ----
 
-const getToken = (key: string): string | null => {
+export const getToken = (key: string): string | null => {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(key) || sessionStorage.getItem(key);
 };
@@ -166,7 +166,7 @@ export const api = {
 
   // ---- Conversations ----
   createConversation: async (title: string = "New Conversation") => {
-    const res = await authFetch(`${API_BASE_URL}/conversations/`, {
+    const res = await authFetch(`${CHAT_API_BASE_URL}/conversations/`, {
       method: "POST",
       body: JSON.stringify({ title }),
     });
@@ -182,7 +182,7 @@ export const api = {
   },
 
   getConversations: async () => {
-    const res = await authFetch(`${API_BASE_URL}/conversations/`);
+    const res = await authFetch(`${CHAT_API_BASE_URL}/conversations/`);
     const result = await res.json();
     if (res.ok && result.status === "success") return result.data;
     throw new Error(result.message || "Error fetching conversations");
@@ -190,7 +190,7 @@ export const api = {
 
   deleteConversation: async (conversationId: number) => {
     const res = await authFetch(
-      `${API_BASE_URL}/conversations/${conversationId}/`,
+      `${CHAT_API_BASE_URL}/conversations/${conversationId}/`,
       { method: "DELETE" }
     );
     // 204 No Content — success with no body
@@ -204,7 +204,7 @@ export const api = {
   // ---- Messages ----
   getMessages: async (conversationId: number) => {
     const res = await authFetch(
-      `${API_BASE_URL}/conversations/${conversationId}/messages/`
+      `${CHAT_API_BASE_URL}/conversations/${conversationId}/messages/`
     );
     const result = await res.json();
     if (res.ok && result.status === "success") return result.data;
@@ -212,7 +212,7 @@ export const api = {
   },
 
   sendMessage: async (conversationId: number, content: string) => {
-    const url = `${API_BASE_URL}/conversations/${conversationId}/messages/`;
+    const url = `${CHAT_API_BASE_URL}/conversations/${conversationId}/messages/`;
     const res = await authFetch(url, {
       method: "POST",
       body: JSON.stringify({ content }),
@@ -229,7 +229,7 @@ export const api = {
 
   reviewConversation: async (conversationId: number) => {
     const res = await authFetch(
-      `${API_BASE_URL}/conversations/${conversationId}/review/`,
+      `${CHAT_API_BASE_URL}/conversations/${conversationId}/review/`,
       { method: "POST" }
     );
     if (!res.ok) {

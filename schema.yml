@@ -16,21 +16,17 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CustomTokenObtainPair'
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/CustomTokenObtainPair'
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/CustomTokenObtainPair'
+              $ref: '#/components/schemas/CustomTokenObtainPairRequest'
         required: true
       responses:
         '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CustomTokenObtainPair'
-          description: ''
+          description: No response body
   /api/auth/register/:
     post:
       operationId: auth_register_create
@@ -40,13 +36,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Register'
+              $ref: '#/components/schemas/RegisterRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Register'
+              $ref: '#/components/schemas/RegisterRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Register'
+              $ref: '#/components/schemas/RegisterRequest'
         required: true
       security:
       - jwtAuth: []
@@ -70,13 +66,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TokenRefresh'
+              $ref: '#/components/schemas/TokenRefreshRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/TokenRefresh'
+              $ref: '#/components/schemas/TokenRefreshRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/TokenRefresh'
+              $ref: '#/components/schemas/TokenRefreshRequest'
         required: true
       responses:
         '200':
@@ -107,13 +103,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Conversation'
+              $ref: '#/components/schemas/ConversationRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Conversation'
+              $ref: '#/components/schemas/ConversationRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Conversation'
+              $ref: '#/components/schemas/ConversationRequest'
       security:
       - jwtAuth: []
       responses:
@@ -157,13 +153,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedConversation'
+              $ref: '#/components/schemas/PatchedConversationRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedConversation'
+              $ref: '#/components/schemas/PatchedConversationRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedConversation'
+              $ref: '#/components/schemas/PatchedConversationRequest'
       security:
       - jwtAuth: []
       responses:
@@ -209,7 +205,7 @@ paths:
                 $ref: '#/components/schemas/Message'
           description: ''
     post:
-      operationId: chat_conversations_messages_create
+      operationId: chat_conversations_send_message
       parameters:
       - in: path
         name: conversation_id
@@ -222,26 +218,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Message'
+              $ref: '#/components/schemas/MessageRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Message'
+              $ref: '#/components/schemas/MessageRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Message'
+              $ref: '#/components/schemas/MessageRequest'
         required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Message'
+                $ref: '#/components/schemas/MessageResponse'
           description: ''
   /api/chat/conversations/{conversation_id}/review/:
     post:
-      operationId: chat_conversations_review_create
+      operationId: chat_conversations_review
       parameters:
       - in: path
         name: conversation_id
@@ -250,26 +246,14 @@ paths:
         required: true
       tags:
       - chat
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Message'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Message'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Message'
-        required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Message'
+                $ref: '#/components/schemas/ReviewResponse'
           description: ''
   /api/note/learning-notes/:
     get:
@@ -295,13 +279,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LearningNote'
+              $ref: '#/components/schemas/LearningNoteRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/LearningNote'
+              $ref: '#/components/schemas/LearningNoteRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/LearningNote'
+              $ref: '#/components/schemas/LearningNoteRequest'
         required: true
       security:
       - jwtAuth: []
@@ -348,13 +332,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LearningNote'
+              $ref: '#/components/schemas/LearningNoteRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/LearningNote'
+              $ref: '#/components/schemas/LearningNoteRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/LearningNote'
+              $ref: '#/components/schemas/LearningNoteRequest'
         required: true
       security:
       - jwtAuth: []
@@ -380,13 +364,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedLearningNote'
+              $ref: '#/components/schemas/PatchedLearningNoteRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedLearningNote'
+              $ref: '#/components/schemas/PatchedLearningNoteRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedLearningNote'
+              $ref: '#/components/schemas/PatchedLearningNoteRequest'
       security:
       - jwtAuth: []
       responses:
@@ -560,6 +544,26 @@ paths:
           description: ''
 components:
   schemas:
+    AssistantMessageResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversation:
+          type: integer
+        role:
+          $ref: '#/components/schemas/Role253Enum'
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - content
+      - conversation
+      - created_at
+      - id
+      - role
     Conversation:
       type: object
       properties:
@@ -574,18 +578,31 @@ components:
           type: string
           format: date-time
           readOnly: true
+        learning_note:
+          type: integer
+          readOnly: true
       required:
       - created_at
       - id
-    CustomTokenObtainPair:
+      - learning_note
+    ConversationRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          nullable: true
+          default: New Conversation
+    CustomTokenObtainPairRequest:
       type: object
       properties:
         username:
           type: string
           writeOnly: true
+          minLength: 1
         password:
           type: string
           writeOnly: true
+          minLength: 1
       required:
       - password
       - username
@@ -610,6 +627,20 @@ components:
       - content
       - created_at
       - id
+    LearningNoteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        content:
+          type: string
+          minLength: 1
+        conversation:
+          type: integer
+      required:
+      - content
     Message:
       type: object
       properties:
@@ -621,7 +652,7 @@ components:
           readOnly: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/MessageRoleEnum'
           readOnly: true
         content:
           type: string
@@ -635,35 +666,61 @@ components:
       - created_at
       - id
       - role
-    PatchedConversation:
+    MessageRequest:
       type: object
       properties:
-        id:
-          type: integer
-          readOnly: true
+        content:
+          type: string
+          minLength: 1
+      required:
+      - content
+    MessageResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          $ref: '#/components/schemas/MessageResponseData'
+      required:
+      - data
+      - status
+    MessageResponseData:
+      type: object
+      properties:
+        user_message:
+          $ref: '#/components/schemas/UserMessageResponse'
+        ai_message:
+          $ref: '#/components/schemas/AssistantMessageResponse'
+      required:
+      - ai_message
+      - user_message
+    MessageRoleEnum:
+      enum:
+      - user
+      - assistant
+      - system
+      type: string
+      description: |-
+        * `user` - User
+        * `assistant` - Assistant
+        * `system` - System
+    PatchedConversationRequest:
+      type: object
+      properties:
         title:
           type: string
           nullable: true
           default: New Conversation
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-    PatchedLearningNote:
+    PatchedLearningNoteRequest:
       type: object
       properties:
-        id:
-          type: integer
-          readOnly: true
         title:
           type: string
+          minLength: 1
           maxLength: 255
         content:
           type: string
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
+          minLength: 1
         conversation:
           type: integer
     Register:
@@ -683,39 +740,146 @@ components:
             maxLength: 254
           - type: string
             maxLength: 0
+      required:
+      - username
+    RegisterRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: Email address
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
         password:
           type: string
           writeOnly: true
+          minLength: 1
           maxLength: 128
         confirm_password:
           type: string
           writeOnly: true
+          minLength: 1
       required:
       - confirm_password
       - password
       - username
-    RoleEnum:
+    ReviewAssistantMessageResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversation:
+          type: integer
+        role:
+          $ref: '#/components/schemas/Role253Enum'
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - content
+      - conversation
+      - created_at
+      - id
+      - role
+    ReviewResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        data:
+          $ref: '#/components/schemas/ReviewResponseData'
+      required:
+      - data
+      - status
+    ReviewResponseData:
+      type: object
+      properties:
+        user_message:
+          $ref: '#/components/schemas/ReviewUserMessageResponse'
+        ai_message:
+          $ref: '#/components/schemas/ReviewAssistantMessageResponse'
+      required:
+      - ai_message
+      - user_message
+    ReviewUserMessageResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversation:
+          type: integer
+        role:
+          $ref: '#/components/schemas/Role886Enum'
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - content
+      - conversation
+      - created_at
+      - id
+      - role
+    Role253Enum:
+      enum:
+      - assistant
+      type: string
+      description: '* `assistant` - assistant'
+    Role886Enum:
       enum:
       - user
-      - assistant
-      - system
       type: string
-      description: |-
-        * `user` - User
-        * `assistant` - Assistant
-        * `system` - System
+      description: '* `user` - user'
     TokenRefresh:
       type: object
       properties:
         access:
           type: string
           readOnly: true
+      required:
+      - access
+    TokenRefreshRequest:
+      type: object
+      properties:
         refresh:
           type: string
           writeOnly: true
+          minLength: 1
       required:
-      - access
       - refresh
+    UserMessageResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversation:
+          type: integer
+        role:
+          $ref: '#/components/schemas/Role886Enum'
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - content
+      - conversation
+      - created_at
+      - id
+      - role
   securitySchemes:
     jwtAuth:
       type: http

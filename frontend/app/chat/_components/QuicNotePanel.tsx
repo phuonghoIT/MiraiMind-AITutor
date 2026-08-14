@@ -1,39 +1,133 @@
 "use client";
 
-import { useState } from "react";
+import openapiClient from "@/lib/openapiClient";
+import { useCallback, useEffect, useState } from "react";
 
-interface QuickNotePanelProps {
+interface props {
+  conversationId: number;
   isNoteOpen: boolean;
   setIsNoteOpen: (isOpen: boolean) => void;
+  onAIReview: (noteContent: string) => void;
 }
 
 export default function QuickNotePanel({
+  conversationId,
   isNoteOpen,
   setIsNoteOpen,
-}: QuickNotePanelProps) {
+  onAIReview,
+}: props) {
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
 
-  const handleSaveQuickNote = () => {
+  const getCurrentConversation = useCallback(async () => {
+    const { data, error } = await openapiClient.GET(
+      "/api/chat/conversations/{conversation_id}/",
+      {
+        params: {
+          path: {
+            conversation_id: conversationId,
+          },
+        },
+      }
+    );
+
+    if (error) throw error;
+
+    // The endpoint wraps the conversation in { status, data }, while the
+    // generated OpenAPI type describes the conversation as the top-level body.
+    const response = data as unknown as {
+      data?: typeof data;
+      learning_note?: number | null;
+    };
+    return response.data ?? response;
+  }, [conversationId]);
+
+  useEffect(() => {
+    // Ja: Quick Noteパネルが開かれたときに、現在のConversationに紐づくLearning Noteを取得する
+    // En: When the Quick Note panel is opened, fetch the Learning Note associated with the current Conversation
+    if (isNoteOpen) {
+      (async () => {
+        try {
+          const currentConversation = await getCurrentConversation();
+
+          if (currentConversation?.learning_note == null) {
+            setNoteTitle("");
+            setNoteContent("");
+            return;
+          }
+
+          const { data: learningNote, error } = await openapiClient.GET(
+            "/api/note/learning-notes/{id}/",
+            {
+              params: {
+                path: {
+                  id: currentConversation.learning_note,
+                },
+              },
+            }
+          );
+
+          if (error) throw error;
+
+          setNoteTitle(learningNote?.title || "");
+          setNoteContent(learningNote?.content || "");
+        } catch (error) {
+          console.error("Failed to load learning note:", error);
+        }
+      })();
+    }
+  }, [isNoteOpen, conversationId, getCurrentConversation]);
+
+  const saveNote = async () => {
     if (!noteTitle.trim() && !noteContent.trim()) return;
+
+    const currentConversation = await getCurrentConversation();
+
+    if (currentConversation?.learning_note != null) {
+      // Ja: Learning Noteが存在する場合は、既存のLearning Noteを更新する
+      // En: If a Learning Note exists, update the existing Learning Note
+      await openapiClient.PATCH("/api/note/learning-notes/{id}/", {
+        params: {
+          path: {
+            id: currentConversation.learning_note,
+          },
+        },
+        body: {
+          title: noteTitle,
+          content: noteContent,
+        },
+      });
+    } else {
+      // Ja: Learning Noteと紐づいていなければ、新しいLearning Noteを作成する
+      // En: If not associated with a Learning Note, create a new Learning Note
+      await openapiClient.POST("/api/note/learning-notes/", {
+        body: {
+          conversation: conversationId,
+          title: noteTitle,
+          content: noteContent,
+        },
+      });
+    }
+
     console.log("Quick Note Saved:", {
       title: noteTitle,
       content: noteContent,
     });
-    // TODO: call API to save the note to backend
+  };
+
+  const handleSaveQuickNote = async () => {
+    await saveNote();
     setIsNoteOpen(false);
-    setNoteTitle("");
-    setNoteContent("");
   };
 
   const handleAIReview = async () => {
     if (!noteContent.trim()) return;
+    await saveNote();
     console.log("AI Review:", {
       title: noteTitle,
       content: noteContent,
     });
-
-    alert("AI Review is not implemented yet.");
+    onAIReview(noteContent);
   };
 
   return (

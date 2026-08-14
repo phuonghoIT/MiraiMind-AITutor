@@ -9,10 +9,11 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "generate:api": "openapi-typescript ../backend/schema.yaml --output src/types/api.ts"
+    "generate:api": "openapi-typescript ../schema.yml --output types/openapi.ts"
   },
   "dependencies": {
     "next": "16.3.0",
+    "openapi-fetch": "^0.17.0",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
@@ -27,5 +28,8 @@
     "prettier": "^3.9.6",
     "tailwindcss": "^4",
     "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "unrs-resolver@1.12.2": true
   }
 }
