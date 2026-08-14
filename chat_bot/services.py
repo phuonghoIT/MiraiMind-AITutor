@@ -26,19 +26,6 @@ class ConversationService:
         return self._conversation_model.objects.get(id=conversation_id, user=user)
 
     def create_conversation(self, *, user, title):
-        """Create and persist a conversation for the user, with a per-user limit."""
-        current_count = self._conversation_model.objects.filter(user=user).count()
-        max_conversations = 10
-        items_to_delete_count = current_count - max_conversations + 1
-
-        if items_to_delete_count > 0:
-            oldest_ids = (
-                self._conversation_model.objects.filter(user=user)
-                .order_by('created_at')[:items_to_delete_count]
-                .values_list('id', flat=True)
-            )
-            self._conversation_model.objects.filter(id__in=oldest_ids).delete()
-
         return self._conversation_model.objects.create(user=user, title=title)
 
     def update_conversation(self, *, conversation, data):
