@@ -3,7 +3,7 @@
 import SideBar from "@/app/_components/SideBar";
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useUser } from "../_context/UserContext";
 import QuickNotePanel from "./_components/QuicNotePanel";
 
@@ -20,7 +20,7 @@ interface Conversation {
   created_at: string;
 }
 
-export default function ChatPage() {
+function ChatContent() {
   const router = useRouter();
   const { logout } = useUser();
 
@@ -38,10 +38,9 @@ export default function ChatPage() {
 
   const [isNoteOpen, setIsNoteOpen] = useState(false);
 
-  // Ref for auto-scroll to bottom of message list
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // ---- AUTO SCROLL ---- //
+  // Auto-scroll
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -58,7 +57,6 @@ export default function ChatPage() {
     setInputValue("");
     setSending(true);
 
-    // Temporary message (Optimistic Update)
     const tempUserMsg: Message = {
       id: Date.now(),
       role: "user",
@@ -70,7 +68,6 @@ export default function ChatPage() {
     let currentConvId = activeConversationId;
 
     try {
-      // If no active conversation, create a new one
       if (!currentConvId) {
         const convTitle =
           userText.length > 20 ? userText.slice(0, 20) + "..." : userText;
@@ -82,11 +79,10 @@ export default function ChatPage() {
         currentConvId = newConv.id;
       }
 
-      if (!currentConvId) return; // Safety check
+      if (!currentConvId) return;
       const resData = await api.sendMessage(currentConvId, userText);
       const { user_message, ai_message } = resData;
 
-      // Replace temp message with real one from backend, then append AI reply
       setMessages((prev) =>
         prev
           .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
@@ -94,7 +90,6 @@ export default function ChatPage() {
       );
     } catch (error) {
       console.error("Failed to send message:", error);
-      // Remove optimistic message on failure
       setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
     } finally {
       setSending(false);
@@ -104,10 +99,11 @@ export default function ChatPage() {
   const handleNewConversation = () => {
     setActiveConversationId(null);
     setMessages([]);
+    router.replace("/chat");
   };
 
   const handleOpenConversation = async (conversationId: number) => {
-    if (conversationId === activeConversationId) return; // Already open
+    if (conversationId === activeConversationId) return;
     try {
       setActiveConversationId(conversationId);
       setLoading(true);
@@ -124,18 +120,14 @@ export default function ChatPage() {
     e: React.MouseEvent,
     conversationId: number
   ) => {
-    // Stop the click from bubbling up and triggering handleOpenConversation
     e.stopPropagation();
     if (deletingId === conversationId) return;
 
     setDeletingId(conversationId);
     try {
       await api.deleteConversation(conversationId);
-
-      // Remove from local list
       setConversations((prev) => prev.filter((c) => c.id !== conversationId));
 
-      // If we deleted the active conversation, reset to empty state
       if (activeConversationId === conversationId) {
         setActiveConversationId(null);
         setMessages([]);
@@ -211,7 +203,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Welcome screen when no messages */}
           {!loading && messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full gap-3 pb-20 text-center select-none">
               <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center">
@@ -239,7 +230,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Messages */}
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -259,14 +249,12 @@ export default function ChatPage() {
             </div>
           ))}
 
-          {/* ---- TYPING INDICATOR ---- */}
           {sending && (
             <div className="flex items-start">
               <div className="bg-white border border-sky-100/80 text-slate-400 rounded-2xl rounded-bl-xs shadow-sm px-4 py-3 flex items-center gap-1.5">
                 <span className="text-xs text-slate-400 mr-1">
-                  AI is thinking
+                  AI is reviewing / thinking
                 </span>
-                {/* Three bouncing dots */}
                 <span
                   className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce"
                   style={{ animationDelay: "0ms" }}
@@ -283,7 +271,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Invisible anchor div for auto-scroll */}
           <div ref={messagesEndRef} />
         </div>
 
@@ -309,7 +296,6 @@ export default function ChatPage() {
               {sending ? "Sending..." : "Send"}
             </button>
 
-            {/* Quick Note Button */}
             <button
               onClick={() => setIsNoteOpen(!isNoteOpen)}
               title="Quick Note"
@@ -339,5 +325,13 @@ export default function ChatPage() {
       {/* ================= QUICK NOTE PANEL ================= */}
       <QuickNotePanel isNoteOpen={isNoteOpen} setIsNoteOpen={setIsNoteOpen} />
     </div>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ChatContent />
+    </Suspense>
   );
 }

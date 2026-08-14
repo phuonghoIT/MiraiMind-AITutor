@@ -9,21 +9,7 @@ export default function ClientNewConversationButton() {
   const [loading, setLoading] = React.useState(false);
 
   const handleClick = async () => {
-    if (loading) return;
-    setLoading(true);
-    try {
-      const conv = await api.createConversation();
-      if (conv && conv.id) {
-        // navigate to the new conversation so server can re-render and show it
-        router.push(`/chat?c=${conv.id}`);
-      } else {
-        router.refresh();
-      }
-    } catch (err) {
-      console.error("Create conversation failed", err);
-    } finally {
-      setLoading(false);
-    }
+    router.push("/chat");
   };
 
   return (
