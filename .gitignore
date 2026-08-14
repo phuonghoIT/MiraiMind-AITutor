@@ -12,6 +12,7 @@
 # ==========================================
 venv/
 .venv/
+.venv312/
 env/
 ENV/
 env.bak/
@@ -64,3 +65,4 @@ local_settings.py
 .coverage
 htmlcov/
 .pytest_cache/
+local_requirements.txt
