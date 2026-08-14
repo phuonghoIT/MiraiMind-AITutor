@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('chat_bot', '0005_alter_conversation_user'),
         ('learning_note', '0002_alter_learningnote_options_learningnote_embedding'),
@@ -15,6 +14,10 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='learningnote',
             name='conversation',
-            field=models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='learning_note', to='chat_bot.conversation'),
+            field=models.OneToOneField(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='learning_note',
+                to='chat_bot.conversation',
+            ),
         ),
     ]
