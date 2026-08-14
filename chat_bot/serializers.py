@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from .models import Conversation, Message  # Import model Conversation
 
 
@@ -11,10 +12,10 @@ class ConversationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Conversation
         # field is 2 ways: IN and OUT, FE can send to backend and backend can send to FE
-        fields = ['id', 'title', 'created_at']
+        fields = ('id', 'title', 'created_at', 'learning_note')
 
         # Ban IN (FE->BE)
-        read_only_fields = ['id', 'created_at']
+        read_only_fields = ('id', 'created_at', 'learning_note')
 
     def validate_title(self, value):
 
@@ -28,5 +29,5 @@ class MessageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Message
-        fields = ['id', 'conversation', 'role', 'content', 'created_at']
-        read_only_fields = ['id', 'conversation', 'role', 'created_at']
+        fields = ('id', 'conversation', 'role', 'content', 'created_at')
+        read_only_fields = ('id', 'conversation', 'role', 'created_at')

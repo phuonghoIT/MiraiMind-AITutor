@@ -2,8 +2,9 @@
 
 import SideBar from "@/app/_components/SideBar";
 import { api } from "@/lib/api";
+import openapiClient from "@/lib/openapiClient";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useUser } from "../_context/UserContext";
 import QuickNotePanel from "./_components/QuicNotePanel";
 
@@ -20,7 +21,7 @@ interface Conversation {
   created_at: string;
 }
 
-export default function ChatPage() {
+function ChatContent() {
   const router = useRouter();
   const { logout } = useUser();
 
@@ -38,10 +39,9 @@ export default function ChatPage() {
 
   const [isNoteOpen, setIsNoteOpen] = useState(false);
 
-  // Ref for auto-scroll to bottom of message list
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // ---- AUTO SCROLL ---- //
+  // Auto-scroll
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -58,7 +58,6 @@ export default function ChatPage() {
     setInputValue("");
     setSending(true);
 
-    // Temporary message (Optimistic Update)
     const tempUserMsg: Message = {
       id: Date.now(),
       role: "user",
@@ -70,7 +69,6 @@ export default function ChatPage() {
     let currentConvId = activeConversationId;
 
     try {
-      // If no active conversation, create a new one
       if (!currentConvId) {
         const convTitle =
           userText.length > 20 ? userText.slice(0, 20) + "..." : userText;
@@ -82,11 +80,10 @@ export default function ChatPage() {
         currentConvId = newConv.id;
       }
 
-      if (!currentConvId) return; // Safety check
+      if (!currentConvId) return;
       const resData = await api.sendMessage(currentConvId, userText);
       const { user_message, ai_message } = resData;
 
-      // Replace temp message with real one from backend, then append AI reply
       setMessages((prev) =>
         prev
           .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
@@ -94,20 +91,79 @@ export default function ChatPage() {
       );
     } catch (error) {
       console.error("Failed to send message:", error);
-      // Remove optimistic message on failure
       setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id));
     } finally {
       setSending(false);
     }
   };
 
+  const handleAIReview = async (noteContent: string) => {
+    setSending(true);
+
+    const tempUserMsg: Message = {
+      id: Date.now(),
+      role: "user",
+      content: noteContent,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, tempUserMsg]);
+
+    if (!activeConversationId) {
+      setSending(false);
+      const errorMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: "Failed to review note.",
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+      return;
+    }
+
+    // POST /api/chat/conversations/{conversation_id}/review/
+    const { data: resData } = await openapiClient.POST(
+      "/api/chat/conversations/{conversation_id}/review/",
+      {
+        params: {
+          path: {
+            conversation_id: activeConversationId,
+          },
+        },
+      }
+    );
+
+    if (!resData?.data) {
+      setSending(false);
+      const errorMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: "Failed to review note.",
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+      return;
+    }
+
+    const { user_message, ai_message } = resData.data;
+
+    // Replace temp message with real one from backend, then append AI reply
+    setMessages((prev) =>
+      prev
+        .map((msg) => (msg.id === tempUserMsg.id ? user_message : msg))
+        .concat(ai_message)
+    );
+
+    setSending(false);
+  };
+
   const handleNewConversation = () => {
     setActiveConversationId(null);
     setMessages([]);
+    router.replace("/chat");
   };
 
   const handleOpenConversation = async (conversationId: number) => {
-    if (conversationId === activeConversationId) return; // Already open
+    if (conversationId === activeConversationId) return;
     try {
       setActiveConversationId(conversationId);
       setLoading(true);
@@ -124,18 +180,14 @@ export default function ChatPage() {
     e: React.MouseEvent,
     conversationId: number
   ) => {
-    // Stop the click from bubbling up and triggering handleOpenConversation
     e.stopPropagation();
     if (deletingId === conversationId) return;
 
     setDeletingId(conversationId);
     try {
       await api.deleteConversation(conversationId);
-
-      // Remove from local list
       setConversations((prev) => prev.filter((c) => c.id !== conversationId));
 
-      // If we deleted the active conversation, reset to empty state
       if (activeConversationId === conversationId) {
         setActiveConversationId(null);
         setMessages([]);
@@ -211,7 +263,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Welcome screen when no messages */}
           {!loading && messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full gap-3 pb-20 text-center select-none">
               <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center">
@@ -239,7 +290,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Messages */}
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -259,14 +309,12 @@ export default function ChatPage() {
             </div>
           ))}
 
-          {/* ---- TYPING INDICATOR ---- */}
           {sending && (
             <div className="flex items-start">
               <div className="bg-white border border-sky-100/80 text-slate-400 rounded-2xl rounded-bl-xs shadow-sm px-4 py-3 flex items-center gap-1.5">
                 <span className="text-xs text-slate-400 mr-1">
-                  AI is thinking
+                  AI is reviewing / thinking
                 </span>
-                {/* Three bouncing dots */}
                 <span
                   className="w-1.5 h-1.5 bg-sky-400 rounded-full animate-bounce"
                   style={{ animationDelay: "0ms" }}
@@ -283,7 +331,6 @@ export default function ChatPage() {
             </div>
           )}
 
-          {/* Invisible anchor div for auto-scroll */}
           <div ref={messagesEndRef} />
         </div>
 
@@ -310,34 +357,51 @@ export default function ChatPage() {
             </button>
 
             {/* Quick Note Button */}
-            <button
-              onClick={() => setIsNoteOpen(!isNoteOpen)}
-              title="Quick Note"
-              className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
-                isNoteOpen
-                  ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
-                  : "bg-amber-50 hover:bg-amber-100/80 text-amber-600 border-amber-200/70"
-              }`}
-            >
-              <svg
-                className="w-5 h-5 stroke-current"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.8"
+            {activeConversationId && (
+              <button
+                onClick={() => setIsNoteOpen(!isNoteOpen)}
+                title="Quick Note"
+                className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
+                  isNoteOpen
+                    ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
+                    : "bg-amber-50 hover:bg-amber-100/80 text-amber-600 border-amber-200/70"
+                }`}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-                />
-              </svg>
-            </button>
+                <svg
+                  className="w-5 h-5 stroke-current"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.8"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
+                  />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       {/* ================= QUICK NOTE PANEL ================= */}
-      <QuickNotePanel isNoteOpen={isNoteOpen} setIsNoteOpen={setIsNoteOpen} />
+      {activeConversationId && (
+        <QuickNotePanel
+          conversationId={activeConversationId}
+          isNoteOpen={isNoteOpen}
+          setIsNoteOpen={setIsNoteOpen}
+          onAIReview={handleAIReview}
+        />
+      )}
     </div>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ChatContent />
+    </Suspense>
   );
 }
