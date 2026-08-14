@@ -3,11 +3,11 @@ import Link from "next/link";
 import ClientNewConversationButton from "./chat/ClientNewConversationButton";
 
 export default function SideBar({
-  conversations,
+  conversations = [],
   activeConversationId = null,
 }: {
-  conversations: Conversation[];
-  activeConversationId: number | null;
+  conversations?: Conversation[];
+  activeConversationId?: number | null;
 }) {
   return (
     <aside className="w-60 bg-white border-r border-sky-100 flex flex-col h-full shadow-sm">
@@ -27,7 +27,7 @@ export default function SideBar({
 
         {/* Learning Note link */}
         <Link
-          href="/learning-note"
+          href="/notes"
           className="w-full inline-flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100/80 text-sky-700 font-medium text-sm transition-all duration-200 border border-sky-200/60"
         >
           <svg
