@@ -1,5 +1,10 @@
 from django.urls import path
-from .views import ConversationListCreateView, DetailConversationsView, SendMessageView
+from .views import (
+    ConversationListCreateView,
+    DetailConversationsView,
+    SendMessageView,
+    SendReviewView,
+)
 
 urlpatterns = [
     # endpoint: /api/chat/conversations/
@@ -17,5 +22,10 @@ urlpatterns = [
         'conversations/<int:conversation_id>/messages/',
         SendMessageView.as_view(),
         name='send_message',
+    ),
+    path(
+        'conversations/<int:conversation_id>/review/',
+        SendReviewView.as_view(),
+        name='review-learning-note',
     ),
 ]
