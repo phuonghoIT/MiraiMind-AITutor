@@ -1,110 +1,221 @@
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from django.urls import reverse
-from rest_framework import status
-from rest_framework.test import APITestCase
+from django.contrib.auth import get_user_model
+from django.test import TestCase
 
-from .models import Conversation, Message
-from .services import MessageService, ConversationService
+from chat_bot.models import Conversation, Message
+from chat_bot.services import (
+    RECENT_MESSAGE_LIMIT,
+    SUMMARY_BATCH_SIZE,
+    ConversationService,
+    MessageService,
+)
+
+User = get_user_model()
 
 
-# Create your tests here.
-class ConversationModelTestCase(APITestCase):
+class ConversationServiceTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='alice', password='password123')
+        self.other_user = User.objects.create_user(username='bob', password='password123')
+        self.service = ConversationService()
+
     def test_create_conversation(self):
-        response = self.client.post(
-            reverse('create_list_conversations'),
-            {'title': 'Test create conversation'},
-            format='json',
-        )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(response.data['data']['title'], 'Test create conversation')
-        self.assertTrue(
-            Conversation.objects.filter(title='Test create conversation').exists()
-        )
-
-    def test_create_conversation_without_title_uses_default_title(self):
-        response = self.client.post(
-            reverse('create_list_conversations'),
-            {},
-            format='json',
-        )
-
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(response.data['data']['title'], 'New Conversation')
+        """Test tạo mới cuộc trò chuyện."""
+        conv = self.service.create_conversation(user=self.user, title='Django Study')
+        self.assertIsNotNone(conv.id)
+        self.assertEqual(conv.title, 'Django Study')
+        self.assertEqual(conv.user, self.user)
 
     def test_list_conversations(self):
-        # Create some conversations first
-        Conversation.objects.create(title='Conversation 1')
-        Conversation.objects.create(title='Conversation 2')
+        """Test lấy danh sách conversation chỉ thuộc về user được chỉ định."""
+        self.service.create_conversation(user=self.user, title='Conv 1')
+        self.service.create_conversation(user=self.user, title='Conv 2')
+        self.service.create_conversation(user=self.other_user, title='Other Conv')
 
-        response = self.client.get(reverse('create_list_conversations'))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data['data']), 2)
+        user_convs = self.service.list_conversations(user=self.user)
+        self.assertEqual(user_convs.count(), 2)
+        self.assertTrue(all(c.user == self.user for c in user_convs))
 
+    def test_get_conversation_success(self):
+        """Test lấy đúng conversation của user."""
+        conv = self.service.create_conversation(user=self.user, title='Target Conv')
+        retrieved_conv = self.service.get_conversation(conversation_id=conv.id, user=self.user)
+        self.assertEqual(retrieved_conv.id, conv.id)
 
-class MessageServiceTests(APITestCase):
-    @patch(
-        'chat_bot.services.MessageService._create_completion',
-        return_value='Fake Answer.',
-    )
-    def test_send_message_saves_user_and_ai_messages(self, mock_completion):
-        conversation = Conversation.objects.create(title='Test chat')
+    def test_get_conversation_not_found_or_other_user(self):
+        """Test raise lỗi DoesNotExist khi không tìm thấy hoặc lấy nhầm của user khác."""
+        conv = self.service.create_conversation(user=self.user, title='Private')
 
-        response = self.client.post(
-            reverse('send_message', kwargs={'conversation_id': conversation.id}),
-            {'content': 'Django serializer là gì?'},
-            format='json',
+        # Sai ID
+        with self.assertRaises(Conversation.DoesNotExist):
+            self.service.get_conversation(conversation_id=99999, user=self.user)
+
+        # Đúng ID nhưng sai user
+        with self.assertRaises(Conversation.DoesNotExist):
+            self.service.get_conversation(conversation_id=conv.id, user=self.other_user)
+
+    def test_update_conversation(self):
+        """Test cập nhật các trường dữ liệu của conversation."""
+        conv = self.service.create_conversation(user=self.user, title='Old Title')
+        updated_conv = self.service.update_conversation(
+            conversation=conv, data={'title': 'Updated Title', 'summary': 'New Summary'}
         )
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        conv.refresh_from_db()
+        self.assertEqual(updated_conv.title, 'Updated Title')
+        self.assertEqual(conv.title, 'Updated Title')
+        self.assertEqual(conv.summary, 'New Summary')
 
-        self.assertEqual(
-            Message.objects.filter(
-                conversation=conversation,
-                role='user',
-                content='Django serializer là gì?',
-            ).count(),
-            1,
+    def test_delete_conversation_cascades_messages(self):
+        """Test xóa conversation đồng thời xóa toàn bộ message liên quan qua CASCADE."""
+        conv = self.service.create_conversation(user=self.user, title='To Delete')
+        Message.objects.create(conversation=conv, role='user', content='Hello')
+        Message.objects.create(conversation=conv, role='assistant', content='Hi')
+
+        self.assertEqual(Message.objects.filter(conversation=conv).count(), 2)
+
+        self.service.delete_conversation(conversation=conv)
+
+        self.assertFalse(Conversation.objects.filter(id=conv.id).exists())
+        self.assertEqual(Message.objects.filter(conversation_id=conv.id).count(), 0)
+
+
+class MessageServiceTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='test_user', password='password123')
+        self.conversation = Conversation.objects.create(user=self.user, title='Chat Session')
+
+        # Mock LLM Client để không tốn API call thật
+        self.patcher = patch('chat_bot.services.get_llm_client')
+        self.mock_get_llm_client = self.patcher.start()
+        self.mock_llm_client = MagicMock()
+        self.mock_get_llm_client.return_value = self.mock_llm_client
+
+        self.service = MessageService()
+
+    def tearDown(self):
+        self.patcher.stop()
+
+    def test_send_user_message_and_get_reply(self):
+        """Test gửi tin nhắn, lưu tin nhắn người dùng và phản hồi từ LLM."""
+        self.mock_llm_client.create_completion.return_value = 'Mock AI Answer'
+
+        user_msg, ai_msg = self.service.send_user_message_and_get_reply(
+            conversation=self.conversation,
+            content='What is Django?',
+            prompt='You are a helpful Python tutor.',
         )
 
-        self.assertEqual(
-            Message.objects.filter(
-                conversation=conversation,
-                role='assistant',
-                content='Fake Answer.',
-            ).count(),
-            1,
+        # Kiểm tra user message
+        self.assertEqual(user_msg.role, 'user')
+        self.assertEqual(user_msg.content, 'What is Django?')
+        self.assertEqual(user_msg.conversation, self.conversation)
+
+        # Kiểm tra AI message
+        self.assertEqual(ai_msg.role, 'assistant')
+        self.assertEqual(ai_msg.content, 'Mock AI Answer')
+        self.assertEqual(ai_msg.conversation, self.conversation)
+
+        # Kiểm tra DB lưu 2 tin nhắn
+        self.assertEqual(self.conversation.messages.count(), 2)
+
+    def test_call_llm_api_payload_structure(self):
+        """Test định dạng và cấu trúc mảng messages gửi tới LLM."""
+        self.mock_llm_client.create_completion.return_value = 'Test reply'
+        
+        # Đặt summary sẵn có cho conversation
+        self.conversation.summary = 'User likes Python.'
+        self.conversation.save()
+
+        # Tạo sẵn 1 tin nhắn cũ
+        Message.objects.create(conversation=self.conversation, role='user', content='Msg 1')
+
+        # Gọi hàm gửi tin nhắn mới
+        self.service.send_user_message_and_get_reply(
+            conversation=self.conversation,
+            content='Msg 2',
+            prompt='Custom System Prompt',
         )
 
-        mock_completion.assert_called_once()
+        # Kiểm tra cấu trúc messages truyền vào create_completion
+        expected_call_args = self.mock_llm_client.create_completion.call_args[1]['messages']
+        
+        self.assertEqual(expected_call_args[0], {'role': 'system', 'content': 'Custom System Prompt'})
+        self.assertIn('Conversation memory from earlier messages:\nUser likes Python.', expected_call_args[1]['content'])
+        self.assertEqual(expected_call_args[2], {'role': 'user', 'content': 'Msg 1'})
+        self.assertEqual(expected_call_args[3], {'role': 'user', 'content': 'Msg 2'})
 
+    def test_call_llm_api_respects_summarized_until_message_id(self):
+        """Test chỉ lấy các tin nhắn sau mốc summarized_until_message_id khi gọi LLM."""
+        self.mock_llm_client.create_completion.return_value = 'Test reply'
 
-class ConversationSummaryTests(APITestCase):
-    @patch(
-        'chat_bot.services.MessageService._create_completion',
-        return_value='Summary of the conversation.',
-    )
-    def test_summary_updates_memory_and_message_marker(self, mock_completion):
-        conversation = Conversation.objects.create(title='Test summary')
+        msg1 = Message.objects.create(conversation=self.conversation, role='user', content='Msg 1 (Summarized)')
+        Message.objects.create(conversation=self.conversation, role='assistant', content='Reply 1 (Summarized)')
+        
+        # Đánh dấu đã tóm tắt đến msg1
+        self.conversation.summarized_until_message_id = msg1.id
+        self.conversation.save()
 
-        for index in range(20):
+        self.service.send_user_message_and_get_reply(
+            conversation=self.conversation,
+            content='Msg 2 (Unsummarized)',
+            prompt='Prompt',
+        )
+
+        call_args = self.mock_llm_client.create_completion.call_args[1]['messages']
+        messages_contents = [m['content'] for m in call_args]
+
+        self.assertNotIn('Msg 1 (Summarized)', messages_contents)
+        self.assertIn('Reply 1 (Summarized)', messages_contents)
+        self.assertIn('Msg 2 (Unsummarized)', messages_contents)
+
+    def test_update_conversation_summary_triggers_when_batch_size_reached(self):
+        """Test tự động tóm tắt bộ nhớ khi số lượng tin nhắn chưa tóm tắt >= RECENT_MESSAGE_LIMIT + SUMMARY_BATCH_SIZE."""
+        # Cần RECENT_MESSAGE_LIMIT (10) + SUMMARY_BATCH_SIZE (10) = 20 messages để kích hoạt
+        total_messages_needed = RECENT_MESSAGE_LIMIT + SUMMARY_BATCH_SIZE
+
+        # Tạo trước 19 messages
+        for i in range(total_messages_needed - 1):
             Message.objects.create(
-                conversation=conversation,
-                role='user' if index % 2 == 0 else 'assistant',
-                content=f'Message {index + 1}',
+                conversation=self.conversation,
+                role='user' if i % 2 == 0 else 'assistant',
+                content=f'Message {i}',
             )
 
-        MessageService()._update_conversation_summary_if_needed(
-            conversation=conversation
+        self.mock_llm_client.create_completion.side_effect = ['Reply for msg 20', 'Generated Summary Text']
+
+        # Gửi tin nhắn thứ 20 (gây vượt ngưỡng và kích hoạt tóm tắt)
+        self.service.send_user_message_and_get_reply(
+            conversation=self.conversation,
+            content='Message 19 (Trigger)',
+            prompt='System prompt',
         )
 
-        conversation.refresh_from_db()
+        self.conversation.refresh_from_db()
 
-        tenth_message = conversation.messages.order_by('created_at')[9]
+        # LLM được gọi 2 lần: 1 lần sinh câu trả lời, 1 lần tạo tóm tắt
+        self.assertEqual(self.mock_llm_client.create_completion.call_count, 2)
+        self.assertEqual(self.conversation.summary, 'Generated Summary Text')
+        self.assertIsNotNone(self.conversation.summarized_until_message_id)
 
-        self.assertEqual(conversation.summary, 'Summary of the conversation.')
-        self.assertEqual(
-            conversation.summarized_until_message_id,
-            tenth_message.id,
+    def test_update_conversation_summary_does_not_trigger_when_below_threshold(self):
+        """Test không gọi tóm tắt nếu số tin nhắn chưa đủ ngưỡng SUMMARY_BATCH_SIZE."""
+        self.mock_llm_client.create_completion.return_value = 'Normal Reply'
+
+        # Chỉ có 5 tin nhắn (< 20)
+        for i in range(5):
+            Message.objects.create(conversation=self.conversation, role='user', content=f'Msg {i}')
+
+        self.service.send_user_message_and_get_reply(
+            conversation=self.conversation,
+            content='New message',
+            prompt='System prompt',
         )
-        mock_completion.assert_called_once()
+
+        self.conversation.refresh_from_db()
+
+        # LLM chỉ được gọi đúng 1 lần cho sinh câu trả lời
+        self.assertEqual(self.mock_llm_client.create_completion.call_count, 1)
+        self.assertIsNone(self.conversation.summary)
+        self.assertIsNone(self.conversation.summarized_until_message_id)
