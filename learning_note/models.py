@@ -1,22 +1,24 @@
 from django.db import models
+from pgvector.django import VectorField
 
-# Create your models here.
+from config.constants import EMBEDDING_DIMENSIONS
 
 
 class LearningNote(models.Model):
     title = models.CharField(max_length=255, default='New Learning Note')
     content = models.TextField()
+    embedding = VectorField(dimensions=EMBEDDING_DIMENSIONS, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    conversation = models.ForeignKey(
-        'chat_bot.Conversation',  # Tham chiếu đến model Conversation trong app chat_bot
-        on_delete=models.CASCADE,  # Xóa LearningNote nếu Conversation bị xóa
-        related_name='learning_notes',  # Cho phép truy cập các LearningNote từ Conversation: conv.learning_notes.all()
+    conversation = models.OneToOneField(
+        'chat_bot.Conversation',
+        on_delete=models.CASCADE,
+        related_name='learning_note',
     )
 
     class Meta:
-        db_table = 'learning_notes'  # Đặt tên bảng chính xác trong Postgres
-        ordering = ['-created_at']  # Sắp xếp learning notes mới nhất lên đầu
+        db_table = 'learning_notes'
+        ordering = ('-created_at',)
 
     def __str__(self):
         return f'{self.title} ({self.id})'
