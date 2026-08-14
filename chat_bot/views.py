@@ -1,5 +1,5 @@
-from drf_spectacular.utils import extend_schema
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -240,6 +240,25 @@ class SendReviewView(APIView):
     serializer_class = MessageSerializer
     permission_classes = (IsAuthenticated,)
 
+    @extend_schema(
+        operation_id='chat_conversations_review',
+        request=None,
+        responses={
+            status.HTTP_201_CREATED: inline_serializer(
+                name='ReviewResponse',
+                fields={
+                    'status': serializers.CharField(),
+                    'data': inline_serializer(
+                        name='ReviewResponseData',
+                        fields={
+                            'user_message': MessageSerializer(),
+                            'ai_message': MessageSerializer(),
+                        },
+                    ),
+                },
+            ),
+        },
+    )
     def post(self, request, conversation_id):
         try:
             conversation = conversation_service.get_conversation(
