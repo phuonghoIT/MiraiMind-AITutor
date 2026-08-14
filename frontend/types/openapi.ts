@@ -101,7 +101,7 @@ export interface paths {
         };
         get: operations["chat_conversations_messages_retrieve"];
         put?: never;
-        post: operations["chat_conversations_messages_create"];
+        post: operations["chat_conversations_send_message"];
         delete?: never;
         options?: never;
         head?: never;
@@ -182,6 +182,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AssistantMessageResponse: {
+            id: number;
+            conversation: number;
+            role: components["schemas"]["Role253Enum"];
+            content: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         Conversation: {
             readonly id: number;
             /** @default New Conversation */
@@ -214,7 +222,7 @@ export interface components {
         Message: {
             readonly id: number;
             readonly conversation: number;
-            readonly role: components["schemas"]["RoleEnum"];
+            readonly role: components["schemas"]["MessageRoleEnum"];
             content: string;
             /** Format: date-time */
             readonly created_at: string;
@@ -222,6 +230,21 @@ export interface components {
         MessageRequest: {
             content: string;
         };
+        MessageResponse: {
+            status: string;
+            data: components["schemas"]["MessageResponseData"];
+        };
+        MessageResponseData: {
+            user_message: components["schemas"]["UserMessageResponse"];
+            ai_message: components["schemas"]["AssistantMessageResponse"];
+        };
+        /**
+         * @description * `user` - User
+         *     * `assistant` - Assistant
+         *     * `system` - System
+         * @enum {string}
+         */
+        MessageRoleEnum: "user" | "assistant" | "system";
         PatchedConversationRequest: {
             /** @default New Conversation */
             title: string | null;
@@ -245,26 +268,53 @@ export interface components {
             password: string;
             confirm_password: string;
         };
+        ReviewAssistantMessageResponse: {
+            id: number;
+            conversation: number;
+            role: components["schemas"]["Role253Enum"];
+            content: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         ReviewResponse: {
             status: string;
             data: components["schemas"]["ReviewResponseData"];
         };
         ReviewResponseData: {
-            user_message: components["schemas"]["Message"];
-            ai_message: components["schemas"]["Message"];
+            user_message: components["schemas"]["ReviewUserMessageResponse"];
+            ai_message: components["schemas"]["ReviewAssistantMessageResponse"];
+        };
+        ReviewUserMessageResponse: {
+            id: number;
+            conversation: number;
+            role: components["schemas"]["Role886Enum"];
+            content: string;
+            /** Format: date-time */
+            created_at: string;
         };
         /**
-         * @description * `user` - User
-         *     * `assistant` - Assistant
-         *     * `system` - System
+         * @description * `assistant` - assistant
          * @enum {string}
          */
-        RoleEnum: "user" | "assistant" | "system";
+        Role253Enum: "assistant";
+        /**
+         * @description * `user` - user
+         * @enum {string}
+         */
+        Role886Enum: "user";
         TokenRefresh: {
             readonly access: string;
         };
         TokenRefreshRequest: {
             refresh: string;
+        };
+        UserMessageResponse: {
+            id: number;
+            conversation: number;
+            role: components["schemas"]["Role886Enum"];
+            content: string;
+            /** Format: date-time */
+            created_at: string;
         };
     };
     responses: never;
@@ -482,7 +532,7 @@ export interface operations {
             };
         };
     };
-    chat_conversations_messages_create: {
+    chat_conversations_send_message: {
         parameters: {
             query?: never;
             header?: never;
@@ -499,12 +549,12 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Message"];
+                    "application/json": components["schemas"]["MessageResponse"];
                 };
             };
         };
