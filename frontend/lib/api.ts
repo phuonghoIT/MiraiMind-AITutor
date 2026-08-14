@@ -1,5 +1,7 @@
 import { AUTH_BASE_URL, CHAT_API_BASE_URL } from "./constants";
 
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
 // ---- Token helpers ----
 
 export const getToken = (key: string): string | null => {
@@ -223,5 +225,29 @@ export const api = {
     const result = await res.json();
     if (result.status === "success") return result.data;
     throw new Error(result.message || result.errors || "Error sending message");
+  },
+
+  reviewConversation: async (conversationId: number) => {
+    const res = await authFetch(
+      `${CHAT_API_BASE_URL}/conversations/${conversationId}/review/`,
+      { method: "POST" }
+    );
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.message || `Server error: ${res.status}`);
+    }
+    const result = await res.json();
+    if (result.status === "success") return result.data;
+    throw new Error(result.message || "Error executing review");
+  },
+
+  getLearningNotes: async () => {
+    const res = await authFetch(`${BASE_URL}/api/note/learning-notes/`);
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.message || `Server error: ${res.status}`);
+    }
+    const result = await res.json();
+    return result.data || result;
   },
 };
