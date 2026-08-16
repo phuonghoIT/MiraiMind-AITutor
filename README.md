@@ -19,10 +19,10 @@ SECRET_KEY=generate-a-long-random-secret
 DEBUG=False
 ALLOWED_HOSTS=your-backend-host.example.com
 CORS_ALLOWED_ORIGINS=https://your-frontend.vercel.app
-DB_HOST=db
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/django_db
 ```
 
-Use a long random value for `SECRET_KEY`. Do not commit `.env` files. When deploying the backend outside Docker Compose, set `DB_HOST` and the database connection variables to the values provided by the hosting service.
+Use a long random value for `SECRET_KEY`. Do not commit `.env` files. When deploying the backend outside Docker Compose, set `DATABASE_URL` to the connection URL provided by the hosting service.
 
 Generate a secret key with Python's standard library:
 
