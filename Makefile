@@ -14,11 +14,11 @@ be-generate-schema:
 	python backend/manage.py spectacular --file schema.yml
 
 fe-run:
-	cd frontend && npm run dev && cd ..
+	npm --prefix frontend run dev
 
 fe-generate-api:
-	cd frontend && npm run generate:api && cd ..
+	npm --prefix frontend run generate:api
 
 generate-api:
-	python backend/manage.py spectacular --file schema.yml
-	cd frontend && npm run generate:api && cd ..
+	$(MAKE) be-generate-schema
+	$(MAKE) fe-generate-api

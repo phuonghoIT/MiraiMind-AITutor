@@ -161,6 +161,10 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'API for Programming Learning Support Applications',
     'VERSION': '1.0.0',
     'COMPONENT_SPLIT_REQUEST': True,
+    'ENUM_NAME_OVERRIDES': {
+        'UserRoleEnum': ['user'],
+        'AssistantRoleEnum': ['assistant'],
+    },
 }
 # Auth
 
