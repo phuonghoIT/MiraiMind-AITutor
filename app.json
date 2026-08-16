@@ -1,5 +1,18 @@
 {
   "name": "MiraiMind",
+  "env": {
+    "PROJECT_PATH": {
+      "value": "backend"
+    }
+  },
+  "buildpacks": [
+    {
+      "url": "https://github.com/timanovsky/subdir-heroku-buildpack"
+    },
+    {
+      "url": "heroku/python"
+    }
+  ],
   "addons": [
     {
       "plan": "heroku-postgresql:essential-0"
