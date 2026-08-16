@@ -15,7 +15,22 @@ Create a `backend/.env` file before starting the backend. The project uses the f
 
 ```env
 GROQ_API_KEY=your_groq_api_key
+SECRET_KEY=generate-a-long-random-secret
+DEBUG=False
+ALLOWED_HOSTS=your-backend-host.example.com
+CORS_ALLOWED_ORIGINS=https://your-frontend.vercel.app
+DB_HOST=db
 ```
+
+Use a long random value for `SECRET_KEY`. Do not commit `.env` files. When deploying the backend outside Docker Compose, set `DB_HOST` and the database connection variables to the values provided by the hosting service.
+
+Generate a secret key with Python's standard library:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Copy the generated value into `SECRET_KEY` in `backend/.env`.
 
 ```bash
 # Install dependencies
@@ -30,11 +45,13 @@ python backend/manage.py runserver
 
 ### Frontend
 
-Create a `frontend/.env.local` file for local development, and set `frontend/.env.production` in your deployment environment for production builds.
+For local development, create `frontend/.env.local` (or `frontend/.env`) and set the backend URL:
 
 ```env
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
 ```
+
+The frontend is deployed to Vercel. Set `NEXT_PUBLIC_API_URL` in the Vercel project settings for the production environment instead of committing an environment file. Set the Vercel project root directory to `frontend`.
 
 ```bash
 cd frontend
