@@ -27,7 +27,7 @@ function ChatContent() {
   const { logout } = useUser();
 
   // Read query param
-  const queryId = searchParams.get("id");
+  const queryId = searchParams.get("conversationId");
   const urlConversationId = queryId ? parseInt(queryId, 10) : null;
 
   // ---- STATE ---- //
@@ -170,7 +170,7 @@ function ChatContent() {
 
   const handleOpenConversation = async (conversationId: number) => {
     if (conversationId === activeConversationId) return;
-    router.push(`/chat?id=${conversationId}`);
+    router.push(`/chat?conversationId=${conversationId}`);
   };
 
   const handleDeleteConversation = async (
