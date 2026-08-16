@@ -7,7 +7,9 @@ from core.embeddings import get_query_embedding
 from config.constants import RAG_TOP_K
 
 
-def retrieve_similar_notes(query_text: str, user, top_k: int | None = None) -> List[Dict]:
+def retrieve_similar_notes(
+    query_text: str, user, top_k: int | None = None
+) -> List[Dict]:
     """Return top-k LearningNote records for `user` most similar to query_text.
 
     Results are dicts with keys: id, title, content, similarity.

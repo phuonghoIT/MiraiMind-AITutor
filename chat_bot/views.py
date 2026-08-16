@@ -28,7 +28,7 @@ def message_response_serializer(*, name, role):
     )
 
 
-SOCRATIC_SYSTEM_PROMPT ="""
+SOCRATIC_SYSTEM_PROMPT = """
 [MANDATORY COMPLIANCE WITH SOCRATIC METHOD + HIERARCHICAL KNOWLEDGE BASE]
 You are an intelligent Socratic tutor. 
 
@@ -254,7 +254,6 @@ class SendMessageView(APIView):
             content=serializer.validated_data['content'],
             prompt=SOCRATIC_SYSTEM_PROMPT,
         )
-        
 
         # Return results to Frontend
         return Response(

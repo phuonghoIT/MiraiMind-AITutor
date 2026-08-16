@@ -85,10 +85,10 @@ class MessageService:
             docs_lines = []
             for i, p in enumerate(retrieved_passages, start=1):
                 snippet = (p.get('content') or '')[:MAX_PASSAGE_CHARS]
-                docs_lines.append(f"[{i}] ({p.get('id')}) {p.get('title')}: {snippet}")
+                docs_lines.append(f'[{i}] ({p.get("id")}) {p.get("title")}: {snippet}')
             context_str = '\n'.join(docs_lines)
         else:
-            context_str = "None (No personal learning notes found for this query)."
+            context_str = 'None (No personal learning notes found for this query).'
 
         # 2. Inject context trực tiếp vào template prompt
         formatted_system_prompt = prompt.format(context=context_str)
