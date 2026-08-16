@@ -4,8 +4,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from chat_bot.models import Conversation
-from learning_note.models import LearningNote
+from backend.chat_bot.models import Conversation
+from backend.learning_note.models import LearningNote
 
 from . import services
 from .serializers import ConversationSerializer, MessageSerializer

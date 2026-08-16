@@ -1,6 +1,6 @@
 from rest_framework.response import Response
 
-from core.embeddings import get_passage_embedding
+from backend.core.embeddings import get_passage_embedding
 
 
 def embedd_to_serializer(serializer):

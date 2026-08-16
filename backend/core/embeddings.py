@@ -1,6 +1,6 @@
 from sentence_transformers import SentenceTransformer
 
-from config.constants import EMBEDDING_MODEL_NAME
+from backend.config.constants import EMBEDDING_MODEL_NAME
 
 model = None
 
