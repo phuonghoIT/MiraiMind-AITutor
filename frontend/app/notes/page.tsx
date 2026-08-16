@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { Conversation } from "@/types";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useUser } from "@/app/_context/UserContext";
 
 interface LearningNote {
   id: number;
@@ -16,6 +17,7 @@ interface LearningNote {
 
 export default function LearningNotesPage() {
   const router = useRouter();
+  const { logout } = useUser();
   const [notes, setNotes] = useState<LearningNote[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,13 +56,19 @@ export default function LearningNotesPage() {
     );
   };
 
+  const handleLogout = () => {
+    logout();
+    api.logout();
+    router.push("/login");
+  };
+
   // ---- FETCH DATA ---- //
   useEffect(() => {
     async function loadData() {
       try {
         setLoading(true);
 
-        // 💡 api.ts の関数を使って認証付きでノートを取得
+        //  api.ts の関数を使って認証付きでノートを取得
         const notesData = await api.getLearningNotes();
         setNotes(Array.isArray(notesData) ? notesData : []);
 
@@ -82,6 +90,7 @@ export default function LearningNotesPage() {
       <SideBar
         conversations={conversations}
         onSelectConversation={(id) => router.push(`/chat?conversationId=${id}`)}
+        onLogout={handleLogout}
       />
 
       {/* ================= MAIN CONTENT AREA ================= */}
@@ -186,9 +195,9 @@ export default function LearningNotesPage() {
 
               <button
                 onClick={handleAiReview}
-                className="px-4 py-2 text-xs font-medium bg-sky-500 hover:bg-sky-600 text-white rounded-xl transition-all shadow-sm shadow-sky-500/20 flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition-all shadow-sm shadow-amber-500/20 flex items-center justify-center cursor-pointer"
               >
-                ✨ AI Review
+                AI Review
               </button>
             </div>
           </div>
