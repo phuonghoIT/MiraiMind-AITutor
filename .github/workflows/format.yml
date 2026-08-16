@@ -45,6 +45,7 @@ jobs:
         run: npm ci
 
       - name: Run Ruff formatter
+        working-directory: backend
         run: python -m ruff format .
 
       - name: Run Prettier formatter
