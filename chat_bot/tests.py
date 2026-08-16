@@ -100,10 +100,16 @@ class MessageServiceTest(TestCase):
         self.mock_llm_client = MagicMock()
         self.mock_get_llm_client.return_value = self.mock_llm_client
 
+        # Mock retrieval helper so tests don't call embedding model
+        self.retrieval_patcher = patch('chat_bot.services.retrieve_similar_notes')
+        self.mock_retrieval = self.retrieval_patcher.start()
+        self.mock_retrieval.return_value = []
+
         self.service = MessageService()
 
     def tearDown(self):
         self.patcher.stop()
+        self.retrieval_patcher.stop()
 
     def test_send_user_message_and_get_reply(self):
         """Test gửi tin nhắn, lưu tin nhắn người dùng và phản hồi từ LLM."""
@@ -153,15 +159,23 @@ class MessageServiceTest(TestCase):
             'messages'
         ]
 
+        # System prompt must be first
         self.assertEqual(
             expected_call_args[0], {'role': 'system', 'content': 'Custom System Prompt'}
         )
-        self.assertIn(
-            'Conversation memory from earlier messages:\nUser likes Python.',
-            expected_call_args[1]['content'],
+
+        # Conversation memory should appear in one of the system messages
+        self.assertTrue(
+            any(
+                m.get('role') == 'system'
+                and 'Conversation memory from earlier messages' in m.get('content', '')
+                for m in expected_call_args
+            )
         )
-        self.assertEqual(expected_call_args[2], {'role': 'user', 'content': 'Msg 1'})
-        self.assertEqual(expected_call_args[3], {'role': 'user', 'content': 'Msg 2'})
+
+        # Ensure user messages are present
+        self.assertIn({'role': 'user', 'content': 'Msg 1'}, expected_call_args)
+        self.assertIn({'role': 'user', 'content': 'Msg 2'}, expected_call_args)
 
     def test_call_llm_api_respects_summarized_until_message_id(self):
         """Test chỉ lấy các tin nhắn sau mốc summarized_until_message_id khi gọi LLM."""
