@@ -11,6 +11,12 @@ docker-compose up -d
 
 ### Backend
 
+Create a `backend/.env` file before starting the backend. The project uses the following variable:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+```
+
 ```bash
 # Install dependencies
 pip install -r backend/requirements.txt
