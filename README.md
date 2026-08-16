@@ -13,13 +13,13 @@ docker-compose up -d
 
 ```bash
 # Install dependencies
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r backend/requirements.txt
 # Run migrations
-python manage.py migrate
+python backend/manage.py migrate
 # Create a superuser
-python manage.py createsuperuser
+python backend/manage.py createsuperuser
 # Start the backend server
-python manage.py runserver
+python backend/manage.py runserver
 ```
 
 ### Frontend
@@ -69,7 +69,7 @@ Note:
 
 ```bash
 # Generate the API schema
-python manage.py spectacular --file schema.yml
+python backend/manage.py spectacular --file schema.yml
 # Generate the frontend API types
 cd frontend
 npm run generate:api

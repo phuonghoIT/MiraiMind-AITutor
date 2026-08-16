@@ -1,8 +1,7 @@
+from chat_bot.models import Conversation
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
-from backend.chat_bot.models import Conversation
 
 from .models import LearningNote
 from .serializers import LearningNoteSerializer

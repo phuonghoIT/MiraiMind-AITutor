@@ -5,7 +5,7 @@ for conversations live here so that they can be reused by other entry points
 (for example a command or a future WebSocket consumer).
 """
 
-from backend.core.llm import get_llm_client
+from core.llm import get_llm_client
 
 from .models import Conversation, Message
 

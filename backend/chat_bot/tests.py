@@ -3,8 +3,8 @@ from unittest.mock import MagicMock, patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from backend.chat_bot.models import Conversation, Message
-from backend.chat_bot.services import (
+from chat_bot.models import Conversation, Message
+from chat_bot.services import (
     RECENT_MESSAGE_LIMIT,
     SUMMARY_BATCH_SIZE,
     ConversationService,

@@ -1,9 +1,8 @@
 import os
 
+from config.constants import LLM_MODEL_NAME
 from django.core.exceptions import ImproperlyConfigured
 from groq import Groq
-
-from backend.config.constants import LLM_MODEL_NAME
 
 
 class LLMClient:

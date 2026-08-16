@@ -2,16 +2,16 @@ db-run:
 	docker-compose up -d db
 
 be-run:
-	python manage.py runserver
+	python backend/manage.py runserver
 
 be-makemigrations:
-	python manage.py makemigrations
+	python backend/manage.py makemigrations
 
 be-migrate:
-	python manage.py migrate
+	python backend/manage.py migrate
 
 be-generate-schema:
-	python manage.py spectacular --file schema.yml
+	python backend/manage.py spectacular --file schema.yml
 
 fe-run:
 	cd frontend && npm run dev && cd ..
@@ -19,11 +19,6 @@ fe-run:
 fe-generate-api:
 	cd frontend && npm run generate:api && cd ..
 
-run:
-	docker-compose up -d db
-	python manage.py runserver
-	cd frontend && npm run dev && cd ..
-
 generate-api:
-	python manage.py spectacular --file schema.yml
+	python backend/manage.py spectacular --file schema.yml
 	cd frontend && npm run generate:api && cd ..
