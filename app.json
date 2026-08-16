@@ -1,5 +1,17 @@
 {
   "name": "MiraiMind",
+  "buildpacks": [
+    {
+      "url": "https://github.com/lstoll/heroku-buildpack-monorepo.git"
+    },
+    {
+      "url": "heroku/python"
+    }
+  ],
+  "env": {
+    "APP_BASE": "backend",
+    "PYTHON_VERSION": "3.12"
+  },
   "addons": [
     {
       "plan": "heroku-postgresql:essential-0"
