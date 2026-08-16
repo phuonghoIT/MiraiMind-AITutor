@@ -22,7 +22,7 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-RUN groupadd -r app && useradd -r -g app app
+RUN groupadd -r app && useradd -r -g app -d /app app
 
 COPY --from=builder --chown=app:app /app/venv /app/venv
 ENV PATH="/app/venv/bin:$PATH"
