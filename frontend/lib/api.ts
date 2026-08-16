@@ -1,6 +1,4 @@
-import { AUTH_BASE_URL, CHAT_API_BASE_URL } from "./constants";
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+import { API_BASE_URL, AUTH_BASE_URL, CHAT_API_BASE_URL } from "./constants";
 
 // ---- Token helpers ----
 
@@ -242,7 +240,7 @@ export const api = {
   },
 
   getLearningNotes: async () => {
-    const res = await authFetch(`${BASE_URL}/api/note/learning-notes/`);
+    const res = await authFetch(`${API_BASE_URL}/api/note/learning-notes/`);
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
       throw new Error(errorData.message || `Server error: ${res.status}`);

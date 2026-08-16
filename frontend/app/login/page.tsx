@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AUTH_BASE_URL } from "@/lib/constants";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,12 +29,12 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const endpoint = isLogin ? "/api/auth/login/" : "/api/auth/register/";
+      const endpoint = isLogin ? "/login/" : "/register/";
       const payload = isLogin
         ? { username, password }
         : { username, email, password, confirm_password: confirmPassword };
 
-      const res = await fetch(`http://127.0.0.1:8000${endpoint}`, {
+      const res = await fetch(`${AUTH_BASE_URL}${endpoint}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
