@@ -1,0 +1,11 @@
+{
+  "name": "MiraiMind",
+  "addons": [
+    {
+      "plan": "heroku-postgresql:essential-0"
+    }
+  ],
+  "scripts": {
+    "postdeploy": "cd backend && python manage.py migrate"
+  }
+}
