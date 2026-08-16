@@ -24,11 +24,10 @@ WORKDIR /app
 
 RUN groupadd -r app && useradd -r -g app app
 
-COPY --from=builder /app/venv /app/venv
+COPY --from=builder --chown=app:app /app/venv /app/venv
 ENV PATH="/app/venv/bin:$PATH"
 
-COPY . .
-RUN chown -R app:app /app
+COPY --chown=app:app . .
 
 USER app
 
