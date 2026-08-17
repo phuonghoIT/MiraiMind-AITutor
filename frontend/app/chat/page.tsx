@@ -3,7 +3,7 @@
 import SideBar from "@/app/_components/SideBar";
 import { api } from "@/lib/api";
 import openapiClient from "@/lib/openapiClient";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useUser } from "../_context/UserContext";
 import QuickNotePanel from "./_components/QuicNotePanel";
@@ -23,7 +23,12 @@ interface Conversation {
 
 function ChatContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { logout } = useUser();
+
+  // Read query param
+  const queryId = searchParams.get("conversationId");
+  const urlConversationId = queryId ? parseInt(queryId, 10) : null;
 
   // ---- STATE ---- //
   const [messages, setMessages] = useState<Message[]>([]);
@@ -159,21 +164,13 @@ function ChatContent() {
   const handleNewConversation = () => {
     setActiveConversationId(null);
     setMessages([]);
+    setIsNoteOpen(false);
     router.replace("/chat");
   };
 
   const handleOpenConversation = async (conversationId: number) => {
     if (conversationId === activeConversationId) return;
-    try {
-      setActiveConversationId(conversationId);
-      setLoading(true);
-      const data = await api.getMessages(conversationId);
-      setMessages(data);
-    } catch (error) {
-      console.error("Failed to load messages:", error);
-    } finally {
-      setLoading(false);
-    }
+    router.push(`/chat?conversationId=${conversationId}`);
   };
 
   const handleDeleteConversation = async (
@@ -191,6 +188,7 @@ function ChatContent() {
       if (activeConversationId === conversationId) {
         setActiveConversationId(null);
         setMessages([]);
+        router.replace("/chat");
       }
     } catch (error) {
       console.error("Failed to delete conversation:", error);
@@ -203,9 +201,9 @@ function ChatContent() {
     router.push("/notes");
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     logout();
-    api.logout();
+    await api.logout();
     router.push("/login");
   };
 
@@ -216,6 +214,10 @@ function ChatContent() {
         setLoading(true);
         const data = await api.getConversations();
         setConversations(data);
+
+        if (!urlConversationId && data.length > 0) {
+          router.replace(`/chat?id=${data[0].id}`);
+        }
       } catch (error) {
         console.error("Failed to load conversations:", error);
       } finally {
@@ -227,6 +229,32 @@ function ChatContent() {
   }, []);
 
   const hasStarted = messages.length > 0 || sending || loading;
+  useEffect(() => {
+    const loadMessages = async () => {
+      if (urlConversationId) {
+        setActiveConversationId(urlConversationId);
+        try {
+          setLoading(true);
+          const messagesData = await api.getMessages(urlConversationId);
+          setMessages(messagesData);
+        } catch (error) {
+          console.error(
+            "Failed to load messages for id:",
+            urlConversationId,
+            error
+          );
+          setMessages([]);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setActiveConversationId(null);
+        setMessages([]);
+        setLoading(false);
+      }
+    };
+    loadMessages();
+  }, [urlConversationId]);
 
   // ---- RENDER ---- //
   return (

@@ -6,6 +6,8 @@ for conversations live here so that they can be reused by other entry points
 """
 
 from core.llm import get_llm_client
+from core.retrieval import retrieve_similar_notes
+from config.constants import MAX_PASSAGE_CHARS, RAG_TOP_K
 
 from .models import Conversation, Message
 
@@ -54,8 +56,13 @@ class MessageService:
             conversation=conversation, role='user', content=content
         )
 
-        # 2. API call to LLM to get AI reply
-        ai_reply_text = self._call_llm_api(conversation=conversation, prompt=prompt)
+        # 2. Retrieval: find relevant user-owned learning notes
+        retrieved = retrieve_similar_notes(content, conversation.user, top_k=RAG_TOP_K)
+
+        # 3. API call to LLM to get AI reply (pass retrieved passages)
+        ai_reply_text = self._call_llm_api(
+            conversation=conversation, prompt=prompt, retrieved_passages=retrieved
+        )
 
         ai_msg = self._message_model.objects.create(
             conversation=conversation, role='assistant', content=ai_reply_text
@@ -66,20 +73,31 @@ class MessageService:
         # Return both user and AI messages
         return user_msg, ai_msg
 
-    def _call_llm_api(self, *, conversation, prompt):
+    def _call_llm_api(self, *, conversation, prompt, retrieved_passages=None):
         messages_since_last_summary = conversation.messages.order_by('created_at')
         if conversation.summarized_until_message_id:
             messages_since_last_summary = messages_since_last_summary.filter(
                 id__gt=conversation.summarized_until_message_id
             )
 
+        # 1. Chuẩn bị chuỗi context từ retrieved_passages
+        if retrieved_passages:
+            docs_lines = []
+            for i, p in enumerate(retrieved_passages, start=1):
+                snippet = (p.get('content') or '')[:MAX_PASSAGE_CHARS]
+                docs_lines.append(f'[{i}] ({p.get("id")}) {p.get("title")}: {snippet}')
+            context_str = '\n'.join(docs_lines)
+        else:
+            context_str = 'None (No personal learning notes found for this query).'
+
+        # 2. Inject context trực tiếp vào template prompt
+        formatted_system_prompt = prompt.format(context=context_str)
+
         messages = [
-            {
-                'role': 'system',
-                'content': prompt,
-            }
+            {'role': 'system', 'content': formatted_system_prompt},
         ]
 
+        # 3. Ký ức hội thoại (nếu có)
         if conversation.summary:
             messages.append(
                 {
@@ -91,6 +109,7 @@ class MessageService:
                 }
             )
 
+        # 4. Lịch sử tin nhắn gần nhất
         messages.extend(
             {
                 'role': message.role,
