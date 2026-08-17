@@ -244,42 +244,46 @@ function ChatContent() {
 
       {/* ================= CHAT AREA ================= */}
       <div className="flex-1 flex flex-col h-full border-r border-sky-100 relative overflow-hidden bg-linear-to-b from-sky-50/50 to-slate-50">
-        
         {/* Welcome Message (Animated) */}
         <div
           className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[150%] w-full text-center transition-all duration-700 ease-in-out transform ${
-            hasStarted ? "opacity-0 scale-95 pointer-events-none" : "opacity-100 scale-100"
+            hasStarted
+              ? "opacity-0 scale-95 pointer-events-none"
+              : "opacity-100 scale-100"
           }`}
         >
-            <div className="flex flex-col items-center justify-center gap-3 select-none">
-              <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center shadow-inner">
-                <svg
-                  className="w-7 h-7 text-sky-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.85 5.258 5.258 0 001.047-3.078C4.388 15.64 3 13.91 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
-                  />
-                </svg>
-              </div>
-              <p className="text-slate-700 font-semibold text-2xl">
-                Ask a programming question
-              </p>
-              <p className="text-slate-500 text-base max-w-sm">
-                I won&apos;t give you the answer directly — I&apos;ll guide you to find it yourself.
-              </p>
+          <div className="flex flex-col items-center justify-center gap-3 select-none">
+            <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center shadow-inner">
+              <svg
+                className="w-7 h-7 text-sky-500"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a.75.75 0 01-1.074-.85 5.258 5.258 0 001.047-3.078C4.388 15.64 3 13.91 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"
+                />
+              </svg>
             </div>
+            <p className="text-slate-700 font-semibold text-2xl">
+              Ask a programming question
+            </p>
+            <p className="text-slate-500 text-base max-w-sm">
+              I won&apos;t give you the answer directly — I&apos;ll guide you to
+              find it yourself.
+            </p>
+          </div>
         </div>
 
         {/* Message list (Chat History) */}
-        <div 
+        <div
           className={`absolute inset-0 w-full overflow-y-auto p-4 space-y-4 pb-[120px] transition-opacity duration-700 ease-in-out ${
-            hasStarted ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+            hasStarted
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none"
           }`}
         >
           {/* Loading skeleton */}
@@ -341,7 +345,9 @@ function ChatContent() {
         {/* Chatbox (Animated Input) */}
         <div
           className={`absolute top-1/2 left-1/2 w-full max-w-4xl px-4 transition-transform duration-700 ease-in-out -translate-x-1/2 ${
-            hasStarted ? "translate-y-[calc(50vh-100%-2rem)]" : "-translate-y-1/2"
+            hasStarted
+              ? "translate-y-[calc(50vh-100%-2rem)]"
+              : "-translate-y-1/2"
           }`}
         >
           <div className="flex gap-2 max-w-4xl mx-auto bg-white p-2.5 rounded-2xl shadow-xl shadow-sky-500/5 border border-sky-100/80">
