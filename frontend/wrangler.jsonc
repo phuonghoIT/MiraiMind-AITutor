@@ -1,8 +1,0 @@
-{
-  "name": "miraimind",
-  "compatibility_date": "2026-08-17",
-  "assets": {
-    "directory": "./.next",
-    "not_found_handling": "single-page-application",
-  },
-}
