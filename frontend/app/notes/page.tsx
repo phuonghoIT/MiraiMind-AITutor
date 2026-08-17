@@ -49,10 +49,10 @@ export default function LearningNotesPage() {
   };
 
   // AIレビューボタンを押したら /chat にクエリ付きでリダイレクトする
-  const handleAiReview = () => {
+  const handleViewChat = () => {
     if (!selectedNote) return;
     router.push(
-      `/chat?conversationId=${selectedNote.conversation}&review=true`
+      `/chat?conversationId=${selectedNote.conversation}&openNote=true`
     );
   };
 
@@ -194,10 +194,10 @@ export default function LearningNotesPage() {
               </button>
 
               <button
-                onClick={handleAiReview}
-                className="px-4 py-2 text-xs font-medium bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition-all shadow-sm shadow-amber-500/20 flex items-center justify-center cursor-pointer"
+                onClick={handleViewChat}
+                className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-4 py-1.5 rounded-lg text-xs transition-all shadow-sm shadow-sky-500/20 cursor-pointer"
               >
-                AI Review
+                View Chat
               </button>
             </div>
           </div>
