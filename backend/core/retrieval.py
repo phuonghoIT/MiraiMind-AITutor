@@ -4,7 +4,7 @@ from typing import Any, Dict, List
 from django.db.models import F
 from pgvector.django import CosineDistance
 
-from config.constants import RAG_TOP_K
+from config.constants import RAG_TOP_K, RAG_SIMILARITY_THRESHOLD
 from core.embeddings import get_query_embedding
 from learning_note.models import LearningNote
 
@@ -12,7 +12,10 @@ logger = logging.getLogger(__name__)
 
 
 def retrieve_similar_notes(
-    query_text: str, user: Any, top_k: int | None = None
+    query_text: str,
+    user: Any,
+    top_k: int | None = None,
+    threshold: float | None = None,
 ) -> List[Dict[str, Any]]:
     """Return top-k LearningNote records for `user` most similar to query_text.
 
@@ -20,6 +23,8 @@ def retrieve_similar_notes(
     """
     if top_k is None:
         top_k = RAG_TOP_K
+    if threshold is None:
+        threshold = RAG_SIMILARITY_THRESHOLD
 
     # 1. Lấy vector truy vấn từ API ngoài (an toàn với try-except)
     try:
@@ -36,6 +41,7 @@ def retrieve_similar_notes(
         .exclude(embedding__isnull=True)
         .annotate(distance=CosineDistance('embedding', qvec))
         .annotate(similarity=1.0 - F('distance'))
+        .filter(similarity__gte=threshold)
         .order_by('distance')[:top_k]
         .values('id', 'title', 'content', 'similarity')
     )

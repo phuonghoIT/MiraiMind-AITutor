@@ -10,3 +10,4 @@ EMBEDDING_DIMENSIONS = 384
 RAG_TOP_K = 1
 # Max characters to include from each passage when injecting into prompt
 MAX_PASSAGE_CHARS = 500
+RAG_SIMILARITY_THRESHOLD = 0.60
