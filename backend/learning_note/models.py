@@ -1,7 +1,6 @@
+from config.constants import EMBEDDING_DIMENSIONS
 from django.db import models
 from pgvector.django import VectorField
-
-from config.constants import EMBEDDING_DIMENSIONS
 
 
 class LearningNote(models.Model):

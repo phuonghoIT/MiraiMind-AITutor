@@ -552,7 +552,7 @@ components:
         conversation:
           type: integer
         role:
-          $ref: '#/components/schemas/Role253Enum'
+          $ref: '#/components/schemas/AssistantRoleEnum'
         content:
           type: string
         created_at:
@@ -564,6 +564,11 @@ components:
       - created_at
       - id
       - role
+    AssistantRoleEnum:
+      enum:
+      - assistant
+      type: string
+      description: '* `assistant` - assistant'
     Conversation:
       type: object
       properties:
@@ -781,7 +786,7 @@ components:
         conversation:
           type: integer
         role:
-          $ref: '#/components/schemas/Role253Enum'
+          $ref: '#/components/schemas/AssistantRoleEnum'
         content:
           type: string
         created_at:
@@ -821,7 +826,7 @@ components:
         conversation:
           type: integer
         role:
-          $ref: '#/components/schemas/Role886Enum'
+          $ref: '#/components/schemas/UserRoleEnum'
         content:
           type: string
         created_at:
@@ -833,16 +838,6 @@ components:
       - created_at
       - id
       - role
-    Role253Enum:
-      enum:
-      - assistant
-      type: string
-      description: '* `assistant` - assistant'
-    Role886Enum:
-      enum:
-      - user
-      type: string
-      description: '* `user` - user'
     TokenRefresh:
       type: object
       properties:
@@ -868,7 +863,7 @@ components:
         conversation:
           type: integer
         role:
-          $ref: '#/components/schemas/Role886Enum'
+          $ref: '#/components/schemas/UserRoleEnum'
         content:
           type: string
         created_at:
@@ -880,6 +875,11 @@ components:
       - created_at
       - id
       - role
+    UserRoleEnum:
+      enum:
+      - user
+      type: string
+      description: '* `user` - user'
   securitySchemes:
     jwtAuth:
       type: http

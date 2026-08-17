@@ -185,11 +185,16 @@ export interface components {
     AssistantMessageResponse: {
       id: number;
       conversation: number;
-      role: components["schemas"]["Role253Enum"];
+      role: components["schemas"]["AssistantRoleEnum"];
       content: string;
       /** Format: date-time */
       created_at: string;
     };
+    /**
+     * @description * `assistant` - assistant
+     * @enum {string}
+     */
+    AssistantRoleEnum: "assistant";
     Conversation: {
       readonly id: number;
       /** @default New Conversation */
@@ -271,7 +276,7 @@ export interface components {
     ReviewAssistantMessageResponse: {
       id: number;
       conversation: number;
-      role: components["schemas"]["Role253Enum"];
+      role: components["schemas"]["AssistantRoleEnum"];
       content: string;
       /** Format: date-time */
       created_at: string;
@@ -287,21 +292,11 @@ export interface components {
     ReviewUserMessageResponse: {
       id: number;
       conversation: number;
-      role: components["schemas"]["Role886Enum"];
+      role: components["schemas"]["UserRoleEnum"];
       content: string;
       /** Format: date-time */
       created_at: string;
     };
-    /**
-     * @description * `assistant` - assistant
-     * @enum {string}
-     */
-    Role253Enum: "assistant";
-    /**
-     * @description * `user` - user
-     * @enum {string}
-     */
-    Role886Enum: "user";
     TokenRefresh: {
       readonly access: string;
     };
@@ -311,11 +306,16 @@ export interface components {
     UserMessageResponse: {
       id: number;
       conversation: number;
-      role: components["schemas"]["Role886Enum"];
+      role: components["schemas"]["UserRoleEnum"];
       content: string;
       /** Format: date-time */
       created_at: string;
     };
+    /**
+     * @description * `user` - user
+     * @enum {string}
+     */
+    UserRoleEnum: "user";
   };
   responses: never;
   parameters: never;
