@@ -17,7 +17,7 @@ class LearningNote(models.Model):
     )
 
     class Meta:
-        db_table = 'learning_notes'
+        db_table = 'learning_notes' 
         ordering = ('-created_at',)
 
     def __str__(self):
