@@ -3,9 +3,11 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AUTH_BASE_URL } from "@/lib/constants";
+import { useUser } from "../_context/UserContext";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { setCurrentUser } = useUser();
 
   useEffect(() => {
     const token =
@@ -98,6 +100,7 @@ export default function LoginPage() {
 
         if (data.data.user) {
           storage.setItem("user", JSON.stringify(data.data.user));
+          setCurrentUser(data.data.user);
         }
 
         router.push("/chat");
