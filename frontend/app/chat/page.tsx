@@ -46,6 +46,12 @@ function ChatContent() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (searchParams.get("openNote") === "true") {
+      setIsNoteOpen(true);
+    }
+  }, [searchParams]);
+
   // Auto-scroll
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
