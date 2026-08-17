@@ -216,13 +216,6 @@ function ChatContent() {
         setLoading(true);
         const data = await api.getConversations();
         setConversations(data);
-
-        if (data.length > 0) {
-          const firstConversation = data[0];
-          setActiveConversationId(firstConversation.id);
-          const messagesData = await api.getMessages(firstConversation.id);
-          setMessages(messagesData);
-        }
       } catch (error) {
         console.error("Failed to load conversations:", error);
       } finally {
@@ -232,6 +225,8 @@ function ChatContent() {
 
     loadConversations();
   }, []);
+
+  const hasStarted = messages.length > 0 || sending || loading;
 
   // ---- RENDER ---- //
   return (
@@ -248,24 +243,16 @@ function ChatContent() {
       />
 
       {/* ================= CHAT AREA ================= */}
-      <div className="flex-1 flex flex-col h-full border-r border-sky-100">
-        {/* Message list */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-linear-to-b from-sky-50/50 to-slate-50">
-          {/* Loading skeleton */}
-          {loading && (
-            <div className="flex flex-col gap-4 animate-pulse">
-              <div className="flex justify-end">
-                <div className="h-9 w-40 bg-sky-200/60 rounded-2xl rounded-br-sm" />
-              </div>
-              <div className="flex justify-start">
-                <div className="h-16 w-64 bg-slate-200/60 rounded-2xl rounded-bl-sm" />
-              </div>
-            </div>
-          )}
-
-          {!loading && messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-full gap-3 pb-20 text-center select-none">
-              <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center">
+      <div className="flex-1 flex flex-col h-full border-r border-sky-100 relative overflow-hidden bg-linear-to-b from-sky-50/50 to-slate-50">
+        
+        {/* Welcome Message (Animated) */}
+        <div
+          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[150%] w-full text-center transition-all duration-700 ease-in-out transform ${
+            hasStarted ? "opacity-0 scale-95 pointer-events-none" : "opacity-100 scale-100"
+          }`}
+        >
+            <div className="flex flex-col items-center justify-center gap-3 select-none">
+              <div className="w-14 h-14 rounded-2xl bg-sky-100 flex items-center justify-center shadow-inner">
                 <svg
                   className="w-7 h-7 text-sky-500"
                   fill="none"
@@ -280,13 +267,30 @@ function ChatContent() {
                   />
                 </svg>
               </div>
-              <p className="text-slate-700 font-semibold text-base">
+              <p className="text-slate-700 font-semibold text-2xl">
                 Ask a programming question
               </p>
-              <p className="text-slate-400 text-sm max-w-xs">
-                I won&apos;t give you the answer directly — I&apos;ll guide you
-                to find it yourself.
+              <p className="text-slate-500 text-base max-w-sm">
+                I won&apos;t give you the answer directly — I&apos;ll guide you to find it yourself.
               </p>
+            </div>
+        </div>
+
+        {/* Message list (Chat History) */}
+        <div 
+          className={`absolute inset-0 w-full overflow-y-auto p-4 space-y-4 pb-[120px] transition-opacity duration-700 ease-in-out ${
+            hasStarted ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          }`}
+        >
+          {/* Loading skeleton */}
+          {loading && (
+            <div className="flex flex-col gap-4 animate-pulse pt-4">
+              <div className="flex justify-end">
+                <div className="h-9 w-40 bg-sky-200/60 rounded-2xl rounded-br-sm" />
+              </div>
+              <div className="flex justify-start">
+                <div className="h-16 w-64 bg-slate-200/60 rounded-2xl rounded-bl-sm" />
+              </div>
             </div>
           )}
 
@@ -334,9 +338,13 @@ function ChatContent() {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Chatbox */}
-        <div className="p-4 border-t border-sky-100 bg-white shadow-lg">
-          <div className="flex gap-2 max-w-4xl mx-auto">
+        {/* Chatbox (Animated Input) */}
+        <div
+          className={`absolute top-1/2 left-1/2 w-full max-w-4xl px-4 transition-transform duration-700 ease-in-out -translate-x-1/2 ${
+            hasStarted ? "translate-y-[calc(50vh-100%-2rem)]" : "-translate-y-1/2"
+          }`}
+        >
+          <div className="flex gap-2 max-w-4xl mx-auto bg-white p-2.5 rounded-2xl shadow-xl shadow-sky-500/5 border border-sky-100/80">
             <input
               type="text"
               value={inputValue}
@@ -346,12 +354,12 @@ function ChatContent() {
                 e.key === "Enter" && !sending && handleSendMessage()
               }
               placeholder={sending ? "AI is responding..." : "Your question..."}
-              className="flex-1 bg-slate-50 border border-sky-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 transition-all duration-200"
+              className="flex-1 bg-transparent px-4 py-2 text-sm text-slate-700 placeholder-slate-400 focus:outline-none transition-all duration-200"
             />
             <button
               onClick={handleSendMessage}
               disabled={sending || loading}
-              className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-medium px-5 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-sky-500/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
             >
               {sending ? "Sending..." : "Send"}
             </button>
@@ -361,7 +369,7 @@ function ChatContent() {
               <button
                 onClick={() => setIsNoteOpen(!isNoteOpen)}
                 title="Quick Note"
-                className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
+                className={`px-4 py-2.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
                   isNoteOpen
                     ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20"
                     : "bg-amber-50 hover:bg-amber-100/80 text-amber-600 border-amber-200/70"
