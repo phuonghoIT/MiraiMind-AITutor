@@ -12,7 +12,10 @@ logger = logging.getLogger(__name__)
 
 
 def retrieve_similar_notes(
-    query_text: str, user: Any, top_k: int | None = None, threshold: float | None = None,
+    query_text: str,
+    user: Any,
+    top_k: int | None = None,
+    threshold: float | None = None,
 ) -> List[Dict[str, Any]]:
     """Return top-k LearningNote records for `user` most similar to query_text.
 
