@@ -1,6 +1,11 @@
+import os
+
 import requests
 
-from config.constants import EMBEDDING_MODEL_NAME, HF_API_TOKEN
+from config.constants import EMBEDDING_MODEL_NAME
+
+HF_API_TOKEN = os.getenv('HF_API_TOKEN')
+
 
 if not HF_API_TOKEN:
     raise ValueError(
