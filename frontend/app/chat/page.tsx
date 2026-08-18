@@ -45,6 +45,14 @@ function ChatContent() {
   const [isNoteOpen, setIsNoteOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-focus input when AI finishes responding
+  useEffect(() => {
+    if (!sending && !loading) {
+      inputRef.current?.focus();
+    }
+  }, [sending, loading]);
 
   useEffect(() => {
     if (searchParams.get("openNote") === "true") {
@@ -386,6 +394,7 @@ function ChatContent() {
         >
           <div className="flex gap-2 max-w-4xl mx-auto bg-white p-2.5 rounded-2xl shadow-xl shadow-sky-500/5 border border-sky-100/80">
             <input
+              ref={inputRef}
               type="text"
               value={inputValue}
               disabled={sending || loading}
